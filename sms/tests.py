@@ -2,7 +2,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from .access import issue_invitation
-from .models import GroupReporter, Membership, School, SchoolGroup, User
+from .models import GroupReporter, IdentityCard, Membership, School, SchoolGroup, User
 
 
 PASSWORD = "Quiet-tamarind-sunset-409!"
@@ -49,7 +49,7 @@ class AccessTests(TestCase):
         stale = issue_invitation(self.north, "9876543210", Membership.Role.TEACHER)
         self.assertRedirects(
             self.client.post(f"/schools/north/memberships/{membership.pk}/deactivate/"),
-            "/schools/north/",
+            "/schools/north/accounts/",
         )
         self.client.force_login(teacher)
         self.assertEqual(self.client.get(reverse("activate", args=[stale])).status_code, 404)
@@ -80,3 +80,55 @@ class AccessTests(TestCase):
         })
         self.assertNotContains(response, "student@example.test")
         self.assertEqual(self.client.get("/groups/unrelated/").status_code, 404)
+
+    def test_cards_can_be_created_edited_and_printed_only_by_allowed_roles(self):
+        self.client.force_login(self.admin)
+        create = reverse("card_create", args=[self.north.slug])
+        payload = {
+            "holder_name": "Anaya Sharma", "identifier": "2026-004",
+            "holder_type": "student", "layout": "portrait", "color": "indigo",
+            "detail": "Class 8 A", "valid_until": "2027-03-31",
+        }
+        self.assertContains(self.client.get(create), "Live preview")
+        response = self.client.post(create, payload)
+        card = IdentityCard.objects.get(school=self.north)
+        detail = reverse("card_detail", args=[self.north.slug, card.public_id])
+        self.assertRedirects(response, detail)
+        rendered = self.client.get(detail)
+        self.assertContains(rendered, 'data-layout="portrait" data-color="indigo"')
+        self.assertContains(rendered, "Print or save PDF")
+        self.assertContains(self.client.post(create, payload), "already exists")
+        self.assertEqual(IdentityCard.objects.count(), 1)
+        edit = reverse("card_edit", args=[self.north.slug, card.public_id])
+        self.assertContains(self.client.get(edit), 'value="2027-03-31"')
+        self.assertRedirects(self.client.post(edit, {**payload, "color": "rust"}), detail)
+        card.refresh_from_db()
+        self.assertEqual(card.color, "rust")
+
+        # The admin belongs to both branches, but the URL must match the card's school.
+        Membership.objects.create(
+            school=self.south, user=self.admin, role=Membership.Role.ADMIN,
+            activated_at=card.created_at,
+        )
+        foreign = reverse("card_detail", args=[self.south.slug, card.public_id])
+        self.assertEqual(self.client.get(foreign).status_code, 404)
+        self.assertEqual(self.client.post(reverse("card_edit", args=[self.south.slug, card.public_id]), payload).status_code, 404)
+
+        self.client.logout()
+        student = self.activate(self.north, "student@example.test", Membership.Role.STUDENT)
+        self.client.force_login(student)
+        self.assertEqual(self.client.get(detail).status_code, 404)
+        self.assertEqual(self.client.post(create, payload).status_code, 404)
+
+    def test_separate_modules_respect_role_and_branch_permissions(self):
+        self.client.force_login(self.admin)
+        self.assertContains(self.client.get("/schools/north/"), "Academic setup")
+        self.assertContains(self.client.get("/schools/north/modules/students/"), "Search by email")
+        self.assertContains(self.client.get("/schools/north/modules/reports/"), "Active accounts by role")
+        self.assertEqual(self.client.get("/schools/south/modules/reports/").status_code, 404)
+        self.client.logout()
+        teacher = self.activate(self.north, "teacher@example.test", Membership.Role.TEACHER)
+        self.client.force_login(teacher)
+        self.assertContains(self.client.get("/schools/north/modules/attendance/"), "Attendance")
+        self.assertEqual(self.client.get("/schools/north/modules/students/").status_code, 404)
+        self.assertEqual(self.client.get("/schools/north/accounts/").status_code, 404)

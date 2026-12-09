@@ -72,3 +72,42 @@ class AuditEvent(models.Model):
 
 def new_username():
     return uuid.uuid4().hex
+
+
+class IdentityCard(models.Model):
+    class Layout(models.TextChoices):
+        CLASSIC = "classic", "Classic"
+        MODERN = "modern", "Modern"
+        PORTRAIT = "portrait", "Portrait"
+
+    class Color(models.TextChoices):
+        TEAL = "teal", "Teal"
+        NAVY = "navy", "Navy"
+        INDIGO = "indigo", "Indigo"
+        PLUM = "plum", "Plum"
+        RUST = "rust", "Rust"
+        CHARCOAL = "charcoal", "Charcoal"
+
+    class HolderType(models.TextChoices):
+        STUDENT = "student", "Student"
+        TEACHER = "teacher", "Teacher"
+        STAFF = "staff", "Staff"
+
+    school = models.ForeignKey(School, on_delete=models.PROTECT, related_name="identity_cards")
+    public_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    holder_name = models.CharField(max_length=100)
+    holder_type = models.CharField(max_length=10, choices=HolderType.choices)
+    identifier = models.CharField(max_length=32, verbose_name="ID number")
+    detail = models.CharField(max_length=80, blank=True, verbose_name="Class or department")
+    valid_until = models.DateField(null=True, blank=True)
+    layout = models.CharField(max_length=10, choices=Layout.choices, default=Layout.CLASSIC)
+    color = models.CharField(max_length=10, choices=Color.choices, default=Color.TEAL)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["school", "holder_type", "identifier"], name="unique_school_identity_card",
+            ),
+        ]

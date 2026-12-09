@@ -1,0 +1,17 @@
+{% extends "sms/school_shell.html" %}
+{% block school_content %}
+<div class="screen-only">
+<a href="{% url 'card_list' school.slug %}">Back to ID cards</a>
+<div class="page-heading">
+<div><h1>{{ card.holder_name }}</h1><p class="muted">{{ card.get_layout_display }} · {{ card.get_color_display }}</p></div>
+<div class="actions">
+<a class="button secondary" href="{% url 'card_edit' school.slug card.public_id %}">Edit card</a>
+<button type="button" id="print-card">Print or save PDF</button>
+</div>
+</div>
+</div>
+<section class="card preview-panel printable">
+{% include "sms/card_art.html" %}
+</section>
+<script>document.getElementById("print-card").addEventListener("click", () => window.print());</script>
+{% endblock %}

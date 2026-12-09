@@ -1,0 +1,18 @@
+{% extends "sms/base.html" %}
+{% block title %}{% if module %}{{ module.title }} · {% endif %}{{ school.name }}{% endblock %}
+{% block content %}
+<div class="school-shell">
+<aside class="sidebar">
+<a class="branch" href="{% url 'workspace' school.slug %}">{{ school.name }}</a>
+<a class="switch" href="{% url 'home' %}">Switch school</a>
+<nav aria-label="School modules">
+<a href="{% url 'workspace' school.slug %}" {% if not module %}aria-current="page"{% endif %}>Overview</a>
+{% for section, links in sections.items %}
+<h2>{{ section }}</h2>
+{% for item, url in links %}<a href="{{ url }}" {% if item == module %}aria-current="page"{% endif %}>{{ item.title }}</a>{% endfor %}
+{% endfor %}
+</nav>
+</aside>
+<div class="school-content">{% block school_content %}{% endblock %}</div>
+</div>
+{% endblock %}

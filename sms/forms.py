@@ -2,7 +2,7 @@ from django import forms
 from django.contrib.auth.forms import AuthenticationForm, UsernameField
 
 from .identity import contact_lookup
-from .models import Membership
+from .models import IdentityCard, Membership
 
 
 class InvitationForm(forms.Form):
@@ -21,3 +21,25 @@ class InvitationForm(forms.Form):
 
 class ContactLoginForm(AuthenticationForm):
     username = UsernameField(max_length=254, widget=forms.TextInput(attrs={"autofocus": True}))
+
+
+class IdentityCardForm(forms.ModelForm):
+    class Meta:
+        model = IdentityCard
+        fields = ["holder_name", "holder_type", "identifier", "detail", "valid_until", "layout", "color"]
+        widgets = {"valid_until": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"})}
+
+    def __init__(self, *args, school, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.instance.school = school
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get("identifier") and cleaned.get("holder_type"):
+            duplicate = IdentityCard.objects.filter(
+                school=self.instance.school, holder_type=cleaned["holder_type"],
+                identifier=cleaned["identifier"],
+            ).exclude(pk=self.instance.pk).exists()
+            if duplicate:
+                self.add_error("identifier", "An ID card already exists for this ID number and holder type.")
+        return cleaned

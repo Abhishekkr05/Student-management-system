@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import SetPasswordForm
 from django.core.paginator import Paginator
@@ -13,6 +14,7 @@ from django.views.decorators.http import require_POST
 from .access import accept_invitation, active_memberships, issue_invitation, token_digest
 from .forms import InvitationForm
 from .models import AuditEvent, Invitation, Membership, SchoolGroup
+from .school_views import school_context, module_context
 
 
 @never_cache
@@ -27,21 +29,21 @@ def home(request):
 @never_cache
 @login_required
 def workspace(request, slug):
-    memberships = list(active_memberships(request.user).filter(school__slug=slug).select_related("school"))
-    if not memberships:
-        raise Http404
-    school = memberships[0].school
-    is_admin = any(membership.role == Membership.Role.ADMIN for membership in memberships)
-    accounts = school.memberships.filter(
-        role__in=[value for value, _ in InvitationForm.base_fields["role"].choices],
-    ).select_related("user").order_by("pk") if is_admin else school.memberships.none()
+    return render(request, "sms/workspace.html", school_context(request.user, slug))
 
-    return render(request, "sms/workspace.html", {
-        "school": school,
-        "memberships": memberships,
-        "accounts": Paginator(accounts, 50).get_page(request.GET.get("page")),
-        "form": InvitationForm() if is_admin else None,
-    })
+
+@never_cache
+@login_required
+def accounts(request, slug):
+    context = module_context(request.user, slug, "accounts")
+    accounts = context["school"].memberships.filter(
+        role__in=[value for value, _ in InvitationForm.base_fields["role"].choices],
+    ).select_related("user").order_by("pk")
+    context.update(
+        accounts=Paginator(accounts, 50).get_page(request.GET.get("page")),
+        form=InvitationForm(),
+    )
+    return render(request, "sms/accounts.html", context)
 
 
 @never_cache
@@ -56,7 +58,8 @@ def invite(request, slug):
     if not form.is_valid():
         return render(request, "sms/invite.html", {"school": membership.school, "form": form}, status=400)
     token = issue_invitation(membership.school, **form.cleaned_data, actor=request.user)
-    link = request.build_absolute_uri(reverse("activate", args=[token]))
+    activation_path = reverse("activate", args=[token])
+    link = settings.PUBLIC_ORIGIN + activation_path if settings.PUBLIC_ORIGIN else request.build_absolute_uri(activation_path)
     return render(request, "sms/invite.html", {"school": membership.school, "link": link})
 
 
@@ -79,7 +82,7 @@ def deactivate(request, slug, membership_id):
             school=admin.school, actor=request.user, action="membership_deactivated",
             target_id=membership.pk,
         )
-    return redirect("workspace", slug=slug)
+    return redirect("accounts", slug=slug)
 
 
 @never_cache

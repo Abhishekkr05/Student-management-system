@@ -90,7 +90,14 @@ Assignments with student submissions and feedback, self-service school registrat
 | SMS-18 | Support English and Hindi for key school and family workflows, INR display, and India-local date and time conventions. | The same fee balance and due date display correctly in both languages, and a language switch preserves the selected school. |
 | SMS-19 | Confirm applicable Indian student-data obligations, including the Digital Personal Data Protection Act and Rules and their effective dates before pilot use. Map notices, child and guardian workflows, retention, rights requests and incident handling to applicable obligations. | The launch team signs off on a documented privacy review and tests any required guardian verification and consent flows. |
 
-## 9. Open pilot decisions
+## 9. School pages and ID cards
+
+| ID | Requirement | Acceptance check |
+| --- | --- | --- |
+| SMS-20 | Give each school module its own page and show navigation according to the current school membership and role. | A teacher can open academic pages and receives no access to branch account administration. Switching schools changes module scope. |
+| SMS-21 | Allow school administrators and office staff to create, edit and print student, teacher and staff ID cards. Offer Classic, Modern and Portrait layouts with selectable color palettes and a live preview. | Saving a Portrait card preserves its color and fields. It can be re-opened and printed from the issuing school only. Duplicate ID numbers for the same holder type and school are rejected. |
+
+## 10. Open pilot decisions
 
 - Confirm whether any schools need period attendance. Confirm grading scales, report-card layouts, fee schedules, concessions, receipt series and whether students themselves can see balances.
 - Confirm concurrent load, legacy data sources, import format and onboarding needs separately from the 20,000-student sizing baseline.

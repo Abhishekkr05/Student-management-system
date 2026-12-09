@@ -1,0 +1,14 @@
+<div class="id-card" data-layout="{{ card.layout|default:'classic' }}" data-color="{{ card.color|default:'teal' }}" id="card-art">
+  <div class="id-card-banner"><span>{{ school.name }}</span><small data-preview="type">{% if card %}{{ card.get_holder_type_display }}{% else %}Student{% endif %}</small></div>
+  <div class="id-card-body">
+    <div class="id-avatar" aria-hidden="true" data-preview="initial">{{ card.holder_name|slice:":1"|upper|default:"S" }}</div>
+    <div class="id-card-person">
+      <strong data-preview="name">{{ card.holder_name|default:"Cardholder name" }}</strong>
+      <span data-preview="detail">{{ card.detail }}</span>
+    </div>
+  </div>
+  <div class="id-card-footer">
+    <span data-preview="identifier">{% if card %}ID {{ card.identifier }}{% else %}ID number{% endif %}</span>
+    <span data-preview="validity">{% if card.valid_until %}Valid until {{ card.valid_until|date:"d M Y" }}{% endif %}</span>
+  </div>
+</div>
