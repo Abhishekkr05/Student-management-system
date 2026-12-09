@@ -96,7 +96,7 @@ class IdentityCard(models.Model):
     school = models.ForeignKey(School, on_delete=models.PROTECT, related_name="identity_cards")
     public_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     holder_name = models.CharField(max_length=100)
-    holder_type = models.CharField(max_length=10, choices=HolderType.choices)
+    holder_type = models.CharField(max_length=10, choices=HolderType.choices, default=HolderType.STUDENT)
     identifier = models.CharField(max_length=32, verbose_name="ID number")
     detail = models.CharField(max_length=80, blank=True, verbose_name="Class or department")
     valid_until = models.DateField(null=True, blank=True)
