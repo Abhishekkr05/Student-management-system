@@ -25,7 +25,7 @@ MODULES = {
     "academic-setup": SchoolModule("Academic setup", "Academic years, sections, teacher assignments and enrollment.", DIRECTORY_ROLES, "Academics"),
     "timetable": SchoolModule("Timetable", "Published class and teaching schedules.", ACADEMIC_ROLES, "Academics"),
     "attendance": SchoolModule("Attendance", "Daily attendance and corrections.", (Role.ADMIN, Role.OFFICE, Role.TEACHER, Role.STUDENT), "Academics"),
-    "homework": SchoolModule("Homework", "Class assignments and due dates.", ACADEMIC_ROLES, "Academics"),
+    "homework": SchoolModule("Homework", "Class assignments and due dates.", (Role.ADMIN, Role.OFFICE, Role.TEACHER, Role.STUDENT), "Academics"),
     "exams": SchoolModule("Exams", "Assessments, marking and grade publication.", (Role.ADMIN, Role.TEACHER), "Academics"),
     "report-cards": SchoolModule("Report cards", "Published results and report cards.", ACADEMIC_ROLES, "Academics"),
     "fees": SchoolModule("Fees", "Charges, payments, concessions and receipts.", FINANCE_ROLES, "Operations"),

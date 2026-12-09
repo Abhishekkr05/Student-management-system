@@ -198,3 +198,23 @@ class AttendanceChange(models.Model):
 
     class Meta:
         ordering = ["-changed_at", "-pk"]
+
+
+class Homework(models.Model):
+    section = models.ForeignKey(Section, on_delete=models.PROTECT, related_name="homework")
+    author = models.ForeignKey(User, on_delete=models.PROTECT, related_name="authored_homework")
+    title = models.CharField(max_length=120)
+    instructions = models.TextField(max_length=6000)
+    due_on = models.DateField()
+    published_on = models.DateField(null=True, blank=True, editable=False)
+    version = models.PositiveIntegerField(default=1, editable=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["due_on", "-created_at", "-pk"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(published_on__isnull=True) | models.Q(due_on__gte=models.F("published_on")),
+                name="homework_due_after_publication",
+            ),
+        ]
