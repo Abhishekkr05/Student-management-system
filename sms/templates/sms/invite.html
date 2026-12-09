@@ -1,0 +1,14 @@
+{% extends "sms/base.html" %}
+{% block content %}
+<h1>School invitation</h1>
+<a href="{% url 'workspace' school.slug %}">{{ school.name }}</a>
+<section class="card narrow">
+{% if link %}
+<p>Share the link privately with the verified recipient. It expires in 24 hours and can be used once.</p>
+<label for="invitation">Activation link</label>
+<input id="invitation" type="text" value="{{ link }}" readonly>
+{% else %}
+<form method="post">{% csrf_token %}{{ form.as_p }}<button>Create invitation</button></form>
+{% endif %}
+</section>
+{% endblock %}

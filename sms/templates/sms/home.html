@@ -1,0 +1,15 @@
+{% extends "sms/base.html" %}
+{% block content %}
+<h1>{% if request.LANGUAGE_CODE == 'hi' %}आपके विद्यालय{% else %}Your schools{% endif %}</h1>
+<ul class="card">
+{% for membership in memberships %}
+<li><a href="{% url 'workspace' membership.school.slug %}">{{ membership.school.name }}</a> · {{ membership.get_role_display }}</li>
+{% empty %}
+<li>{% if request.LANGUAGE_CODE == 'hi' %}कोई सक्रिय सदस्यता नहीं है।{% else %}No active school memberships.{% endif %}</li>
+{% endfor %}
+</ul>
+{% if groups %}
+<h2>{% if request.LANGUAGE_CODE == 'hi' %}समूह की रिपोर्टें{% else %}Group reports{% endif %}</h2>
+<ul class="card">{% for group in groups %}<li><a href="{% url 'group_report' group.slug %}">{{ group.name }}</a></li>{% endfor %}</ul>
+{% endif %}
+{% endblock %}
