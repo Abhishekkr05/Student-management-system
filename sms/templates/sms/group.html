@@ -1,0 +1,13 @@
+{% extends "sms/base.html" %}
+{% block content %}
+<h1>{{ group.name }}</h1>
+<section class="card">
+<h2>Active student accounts by school</h2>
+<table>
+<thead><tr><th scope="col">School</th><th scope="col">Student accounts</th></tr></thead>
+<tbody>{% for school in schools %}
+<tr><td>{{ school.name }}</td><td>{{ school.student_count }}</td></tr>
+{% empty %}<tr><td colspan="2">No active schools.</td></tr>{% endfor %}</tbody>
+</table>
+</section>
+{% endblock %}

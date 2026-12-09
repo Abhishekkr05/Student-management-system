@@ -1,0 +1,12 @@
+{% extends "sms/base.html" %}
+{% block content %}
+<section class="card narrow">
+<h1>Join {{ school.name }}</h1>
+{% if needs_sign_in %}
+<p>Sign in to the invited account, then accept your school membership.</p>
+<a href="{% url 'login' %}?next={{ request.path|urlencode }}">Sign in</a>
+{% else %}
+<form method="post">{% csrf_token %}{{ form.as_p }}<button>Accept invitation</button></form>
+{% endif %}
+</section>
+{% endblock %}

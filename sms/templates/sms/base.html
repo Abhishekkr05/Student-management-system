@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="{{ request.LANGUAGE_CODE|default:'en-in' }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>{% block title %}School workspace{% endblock %}</title>
+<style>
+:root { color-scheme: light; --ink: #192c2a; --muted: #48605c; --accent: #075d4d; --line: #cadad4; background: #f2f7f4; color: var(--ink); font: 16px/1.55 system-ui, sans-serif; }
+body { margin: 0; }
+header { background: #fff; border-bottom: 1px solid var(--line); }
+nav, main { max-width: 68rem; margin: 0 auto; padding: 1rem 1.25rem; }
+nav { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
+nav div { display: flex; gap: .65rem; flex-wrap: wrap; align-items: center; }
+nav form { margin: 0; }
+main { padding-block: 2.5rem; }
+h1 { font-size: clamp(2rem, 5vw, 3.25rem); line-height: 1.1; margin: 0 0 1rem; letter-spacing: -.035em; }
+h2 { line-height: 1.2; }
+a { color: var(--accent); text-underline-offset: .2em; }
+.card { background: #fff; border: 1px solid var(--line); border-radius: 1rem; padding: 1.3rem; margin-block: 1.25rem; }
+.narrow { max-width: 28rem; }
+input:not([type=hidden]), select { display: block; box-sizing: border-box; margin-top: .3rem; padding: .55rem; width: 100%; max-width: 32rem; border: 1px solid #78928b; border-radius: .35rem; font: inherit; }
+button { border: 1px solid var(--accent); border-radius: .4rem; background: var(--accent); color: white; font: inherit; padding: .45rem .8rem; cursor: pointer; }
+button.secondary { color: var(--accent); background: white; }
+:focus-visible { outline: 3px solid #9b490c; outline-offset: 3px; }
+.errorlist { color: #8a1919; }
+.helptext, .muted { color: var(--muted); }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; text-align: left; }
+th, td { padding: .65rem; border-bottom: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<header><nav>
+<a href="{% url 'home' %}"><strong>{% if request.LANGUAGE_CODE == 'hi' %}विद्यालय पोर्टल{% else %}School portal{% endif %}</strong></a>
+<div>
+<form method="post" action="{% url 'set_language' %}">{% csrf_token %}
+<button class="secondary" name="language" value="en-in" lang="en">English</button>
+<button class="secondary" name="language" value="hi" lang="hi">हिन्दी</button>
+</form>
+{% if user.is_authenticated %}
+<form method="post" action="{% url 'logout' %}">{% csrf_token %}
+<button class="secondary">{% if request.LANGUAGE_CODE == 'hi' %}साइन आउट{% else %}Sign out{% endif %}</button>
+</form>
+{% endif %}
+</div>
+</nav></header>
+<main>{% block content %}{% endblock %}</main>
+</body>
+</html>
