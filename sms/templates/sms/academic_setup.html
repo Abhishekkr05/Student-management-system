@@ -1,0 +1,35 @@
+{% extends "sms/school_shell.html" %}
+{% block school_content %}
+<h1>Academic setup</h1>
+<div class="actions">
+<a class="button" href="{% url 'academic_edit' school.slug 'year' %}">Add academic year</a>
+{% if years %}<a class="button secondary" href="{% url 'academic_edit' school.slug 'section' %}">Add section</a>{% endif %}
+{% if sections %}
+<a class="button secondary" href="{% url 'academic_edit' school.slug 'teacher' %}">Assign teacher</a>
+<a class="button secondary" href="{% url 'academic_edit' school.slug 'enrollment' %}">Enroll student</a>
+{% endif %}
+</div>
+<section class="card">
+<h2>Academic years</h2>
+<ul>{% for year in years %}<li>{{ year.name }} · {{ year.starts_on|date:"j M Y" }} to {{ year.ends_on|date:"j M Y" }}</li>
+{% empty %}<li>Add an academic year to start creating sections.</li>{% endfor %}</ul>
+</section>
+<section class="card scroll">
+<h2>Sections</h2>
+<table>
+<thead><tr><th scope="col">Section</th><th scope="col">Assigned teachers</th></tr></thead>
+<tbody>{% for section in sections %}<tr><td>{{ section }}</td><td>
+{% for teacher in section.teachers.all %}{{ teacher.user.get_full_name|default:teacher.user.email|default:teacher.user.phone }}{% if not forloop.last %}, {% endif %}{% empty %}Unassigned{% endfor %}
+</td></tr>{% empty %}<tr><td colspan="2">No sections yet.</td></tr>{% endfor %}</tbody>
+</table>
+</section>
+<section class="card scroll">
+<h2>Enrollments</h2>
+<table>
+<thead><tr><th scope="col">Student</th><th scope="col">Section</th><th scope="col">Dates</th></tr></thead>
+<tbody>{% for enrollment in enrollments %}<tr><td>{{ enrollment.student_name }}</td><td>{{ enrollment.section }}</td><td>{{ enrollment.starts_on|date:"j M Y" }} to {{ enrollment.ends_on|date:"j M Y" }}</td></tr>
+{% empty %}<tr><td colspan="3">No enrollments yet.</td></tr>{% endfor %}</tbody>
+</table>
+{% include "sms/pagination.html" with page=enrollments %}
+</section>
+{% endblock %}

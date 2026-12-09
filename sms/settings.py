@@ -46,6 +46,7 @@ TEMPLATES = [{
 }]
 DATABASES = {"default": {
     "ENGINE": "django.db.backends.sqlite3",
+    "OPTIONS": {"transaction_mode": "IMMEDIATE"},
     "NAME": os.getenv("SMS_DATABASE", BASE_DIR / "db.sqlite3"),
 }}
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

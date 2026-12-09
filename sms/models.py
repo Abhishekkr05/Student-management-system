@@ -111,3 +111,90 @@ class IdentityCard(models.Model):
                 fields=["school", "holder_type", "identifier"], name="unique_school_identity_card",
             ),
         ]
+
+
+class AcademicYear(models.Model):
+    school = models.ForeignKey(School, on_delete=models.PROTECT, related_name="academic_years")
+    name = models.CharField(max_length=40)
+    starts_on = models.DateField()
+    ends_on = models.DateField()
+
+    class Meta:
+        ordering = ["-starts_on", "name"]
+        constraints = [
+            models.UniqueConstraint(fields=["school", "name"], name="unique_school_year_name"),
+            models.CheckConstraint(condition=models.Q(ends_on__gte=models.F("starts_on")), name="valid_academic_year_dates"),
+        ]
+
+    def __str__(self):
+        return self.name
+
+
+class Section(models.Model):
+    year = models.ForeignKey(AcademicYear, on_delete=models.PROTECT, related_name="sections")
+    grade = models.CharField(max_length=30)
+    name = models.CharField(max_length=30)
+    teachers = models.ManyToManyField(Membership, through="SectionTeacher", related_name="teaching_sections")
+
+    class Meta:
+        ordering = ["-year__starts_on", "grade", "name"]
+        constraints = [
+            models.UniqueConstraint(fields=["year", "grade", "name"], name="unique_year_grade_section"),
+        ]
+
+    def __str__(self):
+        return f"{self.grade} / {self.name} ({self.year})"
+
+
+class SectionTeacher(models.Model):
+    section = models.ForeignKey(Section, on_delete=models.CASCADE)
+    teacher = models.ForeignKey(Membership, on_delete=models.PROTECT)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["section", "teacher"], name="unique_section_teacher"),
+        ]
+
+
+class Enrollment(models.Model):
+    section = models.ForeignKey(Section, on_delete=models.PROTECT, related_name="enrollments")
+    student = models.ForeignKey(Membership, on_delete=models.PROTECT, related_name="enrollments")
+    student_name = models.CharField(max_length=100)
+    starts_on = models.DateField()
+    ends_on = models.DateField(help_text="Last day in this section, inclusive.")
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["student", "starts_on"], name="unique_student_enrollment_start"),
+            models.CheckConstraint(condition=models.Q(ends_on__gte=models.F("starts_on")), name="valid_enrollment_dates"),
+        ]
+
+
+class Attendance(models.Model):
+    class Status(models.TextChoices):
+        PRESENT = "present", "Present"
+        ABSENT = "absent", "Absent"
+        LATE = "late", "Late"
+        EXCUSED = "excused", "Excused"
+
+    enrollment = models.ForeignKey(Enrollment, on_delete=models.PROTECT, related_name="attendance")
+    day = models.DateField()
+    status = models.CharField(max_length=8, choices=Status.choices)
+    version = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["enrollment", "day"], name="unique_daily_attendance"),
+        ]
+
+
+class AttendanceChange(models.Model):
+    attendance = models.ForeignKey(Attendance, on_delete=models.PROTECT, related_name="changes")
+    actor = models.ForeignKey(User, on_delete=models.PROTECT)
+    previous_status = models.CharField(max_length=8, choices=Attendance.Status.choices, blank=True)
+    status = models.CharField(max_length=8, choices=Attendance.Status.choices)
+    reason = models.CharField(max_length=240, blank=True)
+    changed_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-changed_at", "-pk"]

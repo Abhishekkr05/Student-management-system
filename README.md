@@ -29,3 +29,12 @@ Open a school workspace to navigate to dedicated pages. Student and staff pages 
 School admins and office staff can open **ID cards** to create a card, choose a layout and color, and see a live preview. After saving, use **Print or save PDF** from the card page. In the print dialog select actual size or 100% scale and enable background graphics when required by the browser. Only authorized staff at the issuing school can access a saved card.
 
 Set `SMS_PUBLIC_ORIGIN` to the HTTPS site origin behind a preview or reverse proxy so invitation URLs use the correct public origin.
+
+## Academic setup and attendance
+
+1. In **Academic setup**, add an academic year and a section.
+2. In **Accounts**, invite the teachers and students who need access. After they activate, assign the teachers to a section and enroll its students with the dates they attend.
+3. Open **Attendance**, choose a section and date, and mark each student. School administrators and assigned teachers can write attendance. Office staff can view registers.
+4. Correct an existing status with a reason. Students see their own saved statuses in **Attendance**.
+
+Enrollment dates are inclusive. This increment supports daily attendance, with class and section names configured per academic year. Period attendance, attendance exports and a transfer or withdrawal editor are future work.

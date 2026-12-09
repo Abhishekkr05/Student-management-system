@@ -1,0 +1,13 @@
+{% extends "sms/school_shell.html" %}
+{% block school_content %}
+<a href="{% url 'academic_setup' school.slug %}">Back to academic setup</a>
+<h1>{{ title }}</h1>
+{% if title == "Assign teacher" or title == "Enroll student" %}
+<p class="muted">Only activated school accounts appear in this form.</p>
+{% endif %}
+<form class="card narrow" method="post">
+{% csrf_token %}
+{{ form.as_p }}
+<button>Save</button>
+</form>
+{% endblock %}

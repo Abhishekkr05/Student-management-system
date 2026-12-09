@@ -2,7 +2,7 @@ from django.contrib.auth.views import LoginView, LogoutView
 from django.urls import path
 from django.views.i18n import set_language
 
-from . import school_views, views
+from . import academic_views, school_views, views
 from .forms import ContactLoginForm
 
 urlpatterns = [
@@ -16,6 +16,11 @@ urlpatterns = [
     path("schools/<slug:slug>/id-cards/new/", school_views.card_editor, name="card_create"),
     path("schools/<slug:slug>/id-cards/<uuid:card_id>/", school_views.card_detail, name="card_detail"),
     path("schools/<slug:slug>/id-cards/<uuid:card_id>/edit/", school_views.card_editor, name="card_edit"),
+    path("schools/<slug:slug>/modules/academic-setup/", academic_views.academic_setup, name="academic_setup"),
+    path("schools/<slug:slug>/modules/academic-setup/<slug:operation>/", academic_views.academic_setup, name="academic_edit"),
+    path("schools/<slug:slug>/modules/attendance/", academic_views.attendance_page, name="attendance"),
+    path("schools/<slug:slug>/modules/attendance/<int:section_id>/", academic_views.attendance_register, name="attendance_register"),
+    path("schools/<slug:slug>/modules/attendance/<int:section_id>/<int:enrollment_id>/", academic_views.attendance_register, name="attendance_entry"),
     path("schools/<slug:slug>/modules/<slug:key>/", school_views.module_page, name="school_module"),
     path("schools/<slug:slug>/invite/", views.invite, name="invite"),
     path("schools/<slug:slug>/memberships/<int:membership_id>/deactivate/", views.deactivate, name="deactivate"),

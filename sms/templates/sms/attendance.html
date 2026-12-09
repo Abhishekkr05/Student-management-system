@@ -1,0 +1,22 @@
+{% extends "sms/school_shell.html" %}
+{% block school_content %}
+<h1>Attendance</h1>
+{% if show_register %}
+<section class="card">
+<h2>Section registers</h2>
+<ul>
+{% for section in sections %}<li><a href="{% url 'attendance_register' school.slug section.pk %}">{{ section }}</a></li>
+{% empty %}<li>No sections are available for your account.</li>{% endfor %}
+</ul>
+</section>
+{% endif %}
+{% if show_history %}
+<section class="card scroll">
+<h2>My attendance</h2>
+<table><thead><tr><th scope="col">Date</th><th scope="col">Section</th><th scope="col">Status</th></tr></thead>
+<tbody>{% for record in history %}<tr><td>{{ record.day|date:"j M Y" }}</td><td>{{ record.enrollment.section }}</td><td>{{ record.get_status_display }}</td></tr>
+{% empty %}<tr><td colspan="3">No attendance has been recorded for you.</td></tr>{% endfor %}</tbody></table>
+{% include "sms/pagination.html" with page=history %}
+</section>
+{% endif %}
+{% endblock %}
