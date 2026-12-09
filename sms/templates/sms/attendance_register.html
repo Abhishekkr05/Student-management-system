@@ -1,0 +1,26 @@
+{% extends "sms/school_shell.html" %}
+{% block school_content %}
+<a href="{% url 'attendance' school.slug %}">Back to attendance</a>
+<h1>{{ section }}</h1>
+<form class="card narrow" method="get">
+{{ date_form.as_p }}
+<button>View register</button>
+</form>
+{% if day %}
+<section class="card scroll">
+<h2>Register for {{ day|date:"j M Y" }}</h2>
+<table>
+<thead><tr><th scope="col">Student</th><th scope="col">Status</th>{% if can_mark %}<th scope="col">Action</th>{% endif %}</tr></thead>
+<tbody>
+{% for enrollment in roster %}{% with record=enrollment.daily_record.0 %}
+<tr>
+<td>{{ enrollment.student_name }}</td>
+<td>{% if record %}{{ record.get_status_display }}{% else %}Unmarked{% endif %}</td>
+{% if can_mark %}<td><a href="{% url 'attendance_entry' school.slug section.pk enrollment.pk %}?day={{ day|date:'Y-m-d' }}" aria-label="Update attendance for {{ enrollment.student_name }}">{% if record %}Correct{% else %}Mark{% endif %}</a></td>{% endif %}
+</tr>
+{% endwith %}
+{% empty %}<tr><td colspan="{% if can_mark %}3{% else %}2{% endif %}">No students were enrolled in this section on this date.</td></tr>{% endfor %}
+</tbody></table>
+</section>
+{% endif %}
+{% endblock %}

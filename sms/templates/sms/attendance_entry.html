@@ -1,0 +1,19 @@
+{% extends "sms/school_shell.html" %}
+{% block school_content %}
+<a href="{% url 'attendance_register' school.slug section.pk %}?day={{ day|date:'Y-m-d' }}">Back to register</a>
+<h1>{{ enrollment.student_name }}</h1>
+<p>{{ section }} · {{ day|date:"j M Y" }}</p>
+<form class="card narrow" method="post">
+{% csrf_token %}
+{{ form.as_p }}
+<button>Save attendance</button>
+</form>
+{% if changes %}
+<section class="card">
+<h2>Record history</h2>
+<ul>{% for change in changes %}
+<li>{{ change.changed_at|date:"j M Y, H:i" }} · {% if change.previous_status %}{{ change.get_previous_status_display }} to {% endif %}{{ change.get_status_display }}{% if change.reason %} · {{ change.reason }}{% endif %}</li>
+{% endfor %}</ul>
+</section>
+{% endif %}
+{% endblock %}
