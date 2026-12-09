@@ -1,0 +1,4 @@
+<form method="get" class="search-form">
+<label for="directory-search">{{ search_label }}</label>
+<div><input id="directory-search" type="search" name="q" maxlength="100" value="{{ query }}"><button>Search</button>{% if query %}<a href="{{ module_url }}">Clear</a>{% endif %}</div>
+</form>

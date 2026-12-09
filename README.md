@@ -21,3 +21,11 @@ Open the printed activation path under `http://127.0.0.1:8000` in a signed-out b
 To add another branch, provision it with the same group slug. To grant a verified account the group's aggregate reporting permission, run `python manage.py grant_group_reporting example admin@example.test`. A school administrator's access to their own branch does not itself grant group reporting access.
 
 Run `python manage.py test` with the same development settings. Use synthetic data for development. SQLite and manual invitation delivery are development choices. The first-release gates include a production database, administrator MFA, authentication rate limiting, verified email and SMS recovery, complete Hindi translations, and privacy review before handling real student data.
+
+## School pages and ID cards
+
+Open a school workspace to navigate to dedicated pages. Student and staff pages currently list accounts, and Reports shows active account totals. Pages for the academic, admissions and finance workflows are present while those features are developed.
+
+School admins and office staff can open **ID cards** to create a card, choose a layout and color, and see a live preview. After saving, use **Print or save PDF** from the card page. In the print dialog select actual size or 100% scale and enable background graphics when required by the browser. Only authorized staff at the issuing school can access a saved card.
+
+Set `SMS_PUBLIC_ORIGIN` to the HTTPS site origin behind a preview or reverse proxy so invitation URLs use the correct public origin.

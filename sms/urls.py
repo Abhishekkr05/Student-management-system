@@ -2,7 +2,7 @@ from django.contrib.auth.views import LoginView, LogoutView
 from django.urls import path
 from django.views.i18n import set_language
 
-from . import views
+from . import school_views, views
 from .forms import ContactLoginForm
 
 urlpatterns = [
@@ -11,6 +11,12 @@ urlpatterns = [
     path("logout/", LogoutView.as_view(), name="logout"),
     path("language/", set_language, name="set_language"),
     path("schools/<slug:slug>/", views.workspace, name="workspace"),
+    path("schools/<slug:slug>/accounts/", views.accounts, name="accounts"),
+    path("schools/<slug:slug>/id-cards/", school_views.module_page, {"key": "id-cards"}, name="card_list"),
+    path("schools/<slug:slug>/id-cards/new/", school_views.card_editor, name="card_create"),
+    path("schools/<slug:slug>/id-cards/<uuid:card_id>/", school_views.card_detail, name="card_detail"),
+    path("schools/<slug:slug>/id-cards/<uuid:card_id>/edit/", school_views.card_editor, name="card_edit"),
+    path("schools/<slug:slug>/modules/<slug:key>/", school_views.module_page, name="school_module"),
     path("schools/<slug:slug>/invite/", views.invite, name="invite"),
     path("schools/<slug:slug>/memberships/<int:membership_id>/deactivate/", views.deactivate, name="deactivate"),
     path("activate/<str:token>/", views.activate, name="activate"),

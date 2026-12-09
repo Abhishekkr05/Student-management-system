@@ -1,0 +1,12 @@
+{% extends "sms/school_shell.html" %}
+{% block school_content %}
+<h1>Reports</h1>
+<section class="card scroll">
+<h2>Active accounts by role</h2>
+<table>
+<thead><tr><th scope="col">Role</th><th scope="col">Accounts</th></tr></thead>
+<tbody>{% for role, total in totals %}<tr><td>{{ role }}</td><td>{{ total }}</td></tr>
+{% empty %}<tr><td colspan="2">No active accounts.</td></tr>{% endfor %}</tbody>
+</table>
+</section>
+{% endblock %}

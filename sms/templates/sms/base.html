@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="referrer" content="no-referrer">
+<meta name="referrer" content="same-origin">
 <title>{% block title %}School workspace{% endblock %}</title>
 <style>
 :root { color-scheme: light; --ink: #192c2a; --muted: #48605c; --accent: #075d4d; --line: #cadad4; background: #f2f7f4; color: var(--ink); font: 16px/1.55 system-ui, sans-serif; }
 body { margin: 0; }
 header { background: #fff; border-bottom: 1px solid var(--line); }
-nav, main { max-width: 68rem; margin: 0 auto; padding: 1rem 1.25rem; }
+nav, main { max-width: 84rem; margin: 0 auto; padding: 1rem 1.25rem; }
 nav { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
 nav div { display: flex; gap: .65rem; flex-wrap: wrap; align-items: center; }
 nav form { margin: 0; }
@@ -28,6 +28,67 @@ button.secondary { color: var(--accent); background: white; }
 .scroll { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; text-align: left; }
 th, td { padding: .65rem; border-bottom: 1px solid var(--line); }
+
+a.button { display: inline-block; text-decoration: none; border: 1px solid var(--accent); border-radius: .4rem; padding: .45rem .8rem; background: var(--accent); color: white; white-space: nowrap; }
+a.button.secondary { color: var(--accent); background: white; }
+.school-shell { display: grid; grid-template-columns: minmax(12rem, 15rem) minmax(0, 1fr); gap: clamp(1.2rem, 4vw, 3.2rem); align-items: start; }
+.sidebar { background: white; border: 1px solid var(--line); border-radius: 1rem; padding: 1rem; }
+.sidebar .branch { display: block; font-weight: 750; font-size: 1.12rem; text-decoration: none; color: var(--ink); overflow-wrap: anywhere; }
+.sidebar .switch { font-size: .86rem; }
+.sidebar nav { display: block; padding: .9rem 0 0; }
+.sidebar nav h2 { margin: 1rem 0 .25rem; padding-left: .55rem; font-size: .78rem; color: var(--muted); }
+.sidebar nav a { display: block; padding: .32rem .55rem; border-radius: .4rem; text-decoration: none; }
+.sidebar nav a:hover, .sidebar nav a[aria-current] { background: #e5f1eb; }
+.school-content { min-width: 0; }
+.module-section { margin-block: 2rem; }
+.module-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .7rem; }
+.module-card { display: block; min-height: 4.7rem; text-decoration: none; padding: .9rem; background: white; border: 1px solid var(--line); border-radius: .8rem; }
+.module-card:hover { border-color: var(--accent); background: #fbfffc; }
+.module-card span { display: block; margin-top: .25rem; color: var(--muted); font-size: .92rem; }
+.page-heading, .actions, .pagination, .search-form div { display: flex; align-items: center; flex-wrap: wrap; gap: .7rem; }
+.page-heading { justify-content: space-between; margin-bottom: 1rem; }
+.page-heading p { margin: 0; }
+.pagination { margin-top: 1rem; }
+.search-form input { width: min(24rem, 100%); margin-top: 0; }
+.search-form label { display: block; margin-bottom: .35rem; }
+.editor-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 1rem; }
+.form-field { margin-bottom: .95rem; }
+.preview-panel { background: #e6efea; }
+.preview-panel h2 { margin-top: 0; }
+.id-card { --card-theme: #075d4d; width: min(100%, 23rem); min-height: 13.25rem; margin-inline: auto; display: flex; flex-direction: column; border-radius: .75rem; overflow: hidden; background: white; color: #152522; border: 1px solid var(--card-theme); box-shadow: 0 .4rem 1rem #1938271f; box-sizing: border-box; overflow-wrap: anywhere; }
+.id-card[data-color="navy"] { --card-theme: #173967; }
+.id-card[data-color="indigo"] { --card-theme: #43359b; }
+.id-card[data-color="plum"] { --card-theme: #71335f; }
+.id-card[data-color="rust"] { --card-theme: #923a24; }
+.id-card[data-color="charcoal"] { --card-theme: #34363c; }
+.id-card-banner { display: flex; justify-content: space-between; align-items: start; gap: .6em; padding: .85em 1em; font-weight: 750; background: var(--card-theme); color: white; }
+.id-card-banner small { flex-shrink: 0; font-size: .75em; font-weight: 500; }
+.id-card-body { flex: 1; display: flex; align-items: center; gap: .85em; padding: .85em 1em; }
+.id-avatar { display: grid; place-items: center; width: 3em; height: 3em; flex: 0 0 auto; border-radius: .55em; background: var(--card-theme); color: white; font-size: 1.2em; font-weight: 750; }
+.id-card-person strong { display: block; font-size: 1.12em; line-height: 1.18; }
+.id-card-person span { display: block; margin-top: .15em; font-size: .8em; }
+.id-card-footer { border-top: 1px solid #cadad4; padding: .6em 1em; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25em .65em; font-size: .75em; }
+.id-card[data-layout="modern"] { background: var(--card-theme); color: white; }
+.id-card[data-layout="modern"] .id-card-banner { background: white; color: var(--card-theme); }
+.id-card[data-layout="modern"] .id-avatar { background: white; color: var(--card-theme); border-radius: 50%; }
+.id-card[data-layout="portrait"] { width: min(100%, 14rem); min-height: 18rem; }
+.id-card[data-layout="portrait"] .id-card-banner, .id-card[data-layout="portrait"] .id-card-body, .id-card[data-layout="portrait"] .id-card-footer { flex-direction: column; align-items: center; text-align: center; }
+.id-card[data-layout="portrait"] .id-card-body { justify-content: center; }
+.id-card[data-layout="portrait"] .id-avatar { border-radius: 50%; }
+@media (max-width: 960px) { .editor-grid { grid-template-columns: 1fr; } }
+@media (max-width: 650px) {
+  main { padding: 1rem; }
+  .school-shell { grid-template-columns: minmax(0, 1fr); }
+  .sidebar nav { display: flex; flex-wrap: wrap; gap: .25rem; padding-top: .5rem; }
+  .sidebar nav h2 { width: 100%; margin-top: .25rem; }
+}
+@media print {
+  html, body { background: white; }
+  body > header, .sidebar, .screen-only { display: none; }
+  main, .school-shell, .school-content, .printable { display: block; margin: 0; padding: 0; border: 0; background: none; }
+  .id-card { margin: 0; border-radius: 3mm; width: 85.6mm; min-height: 54mm; box-shadow: none; font-size: 10pt; break-inside: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .id-card[data-layout="portrait"] { width: 54mm; min-height: 85.6mm; }
+}
 </style>
 </head>
 <body>

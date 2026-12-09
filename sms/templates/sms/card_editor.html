@@ -1,0 +1,44 @@
+{% extends "sms/school_shell.html" %}
+{% block school_content %}
+<a href="{% url 'card_list' school.slug %}">Back to ID cards</a>
+<h1>{% if card %}Edit ID card{% else %}Create ID card{% endif %}</h1>
+<div class="editor-grid">
+<form class="card" method="post" id="card-form">{% csrf_token %}
+{{ form.non_field_errors }}
+{% for field in form %}
+<div class="form-field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>
+{% endfor %}
+<button type="submit">Save ID card</button>
+</form>
+<section class="card preview-panel">
+<h2>Live preview</h2>
+{% include "sms/card_art.html" %}
+</section>
+</div>
+<script>
+(() => {
+  const form = document.getElementById("card-form");
+  const card = document.getElementById("card-art");
+  const value = (name) => form.elements.namedItem(name).value.trim();
+  const preview = (key, text) => {
+    card.querySelector(`[data-preview="${key}"]`).textContent = text;
+  };
+  function update() {
+    const name = value("holder_name");
+    const id = value("identifier");
+    const expiry = value("valid_until");
+    card.dataset.layout = value("layout");
+    card.dataset.color = value("color");
+    preview("name", name || "Cardholder name");
+    preview("initial", Array.from(name)[0]?.toUpperCase() || "S");
+    preview("type", form.elements.namedItem("holder_type").selectedOptions[0]?.text || "Student");
+    preview("detail", value("detail"));
+    preview("identifier", id ? `ID ${id}` : "ID number");
+    preview("validity", expiry ? `Valid until ${new Date(expiry + "T00:00:00").toLocaleDateString("en-IN", {day: "2-digit", month: "short", year: "numeric"})}` : "");
+  }
+  form.addEventListener("input", update);
+  form.addEventListener("change", update);
+  update();
+})();
+</script>
+{% endblock %}
