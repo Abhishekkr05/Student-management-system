@@ -1,0 +1,26 @@
+{% extends "sms/school_shell.html" %}
+{% block school_content %}
+<a href="{% url 'homework' school.slug %}">Back to homework</a>
+<h1>{{ assignment.title }}</h1>
+<p>{{ assignment.section }} · Due {{ assignment.due_on|date:"j M Y" }}</p>
+{% for message in messages %}
+<p role="{% if message.level_tag == 'error' %}alert{% else %}status{% endif %}">{{ message }}</p>
+{% endfor %}
+<section class="card" style="overflow-wrap: anywhere">
+<h2>Instructions</h2>
+{{ assignment.instructions|linebreaks }}
+</section>
+{% if can_edit %}
+<p class="muted">Draft. Students can see the assignment after you publish it.</p>
+<div class="actions">
+<a class="button secondary" href="{% url 'homework_edit' school.slug assignment.pk %}">Edit draft</a>
+<form method="post" action="{% url 'homework_publish' school.slug assignment.pk %}">
+{% csrf_token %}
+<input type="hidden" name="version" value="{{ assignment.version }}">
+<button>Publish homework</button>
+</form>
+</div>
+{% else %}
+<p class="muted">Published {{ assignment.published_on|date:"j M Y" }}</p>
+{% endif %}
+{% endblock %}

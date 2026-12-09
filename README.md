@@ -38,3 +38,7 @@ Set `SMS_PUBLIC_ORIGIN` to the HTTPS site origin behind a preview or reverse pro
 4. Correct an existing status with a reason. Students see their own saved statuses in **Attendance**.
 
 Enrollment dates are inclusive. This increment supports daily attendance, with class and section names configured per academic year. Period attendance, attendance exports and a transfer or withdrawal editor are future work.
+
+## Homework
+
+Assign a teacher to a section in **Academic setup**. The teacher can then open **Homework**, select that section, add instructions and a due date, and save a draft. Open the draft and select **Publish homework** to share it with students enrolled in that section on the publication date. Published homework stays available to those students while their school membership remains active. Published assignments cannot currently be edited. Attachments and student submissions are planned separately.
