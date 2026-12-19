@@ -2,7 +2,7 @@ from django.contrib.auth.views import LoginView, LogoutView
 from django.urls import path
 from django.views.i18n import set_language
 
-from . import academic_views, school_views, views
+from . import academic_views, homework_views, school_views, views
 from .forms import ContactLoginForm
 
 urlpatterns = [
@@ -21,6 +21,11 @@ urlpatterns = [
     path("schools/<slug:slug>/modules/attendance/", academic_views.attendance_page, name="attendance"),
     path("schools/<slug:slug>/modules/attendance/<int:section_id>/", academic_views.attendance_register, name="attendance_register"),
     path("schools/<slug:slug>/modules/attendance/<int:section_id>/<int:enrollment_id>/", academic_views.attendance_register, name="attendance_entry"),
+    path("schools/<slug:slug>/modules/homework/", homework_views.homework_list, name="homework"),
+    path("schools/<slug:slug>/modules/homework/new/", homework_views.homework_editor, name="homework_create"),
+    path("schools/<slug:slug>/modules/homework/<int:homework_id>/", homework_views.homework_detail, name="homework_detail"),
+    path("schools/<slug:slug>/modules/homework/<int:homework_id>/edit/", homework_views.homework_editor, name="homework_edit"),
+    path("schools/<slug:slug>/modules/homework/<int:homework_id>/publish/", homework_views.homework_publish, name="homework_publish"),
     path("schools/<slug:slug>/modules/<slug:key>/", school_views.module_page, name="school_module"),
     path("schools/<slug:slug>/invite/", views.invite, name="invite"),
     path("schools/<slug:slug>/memberships/<int:membership_id>/deactivate/", views.deactivate, name="deactivate"),
