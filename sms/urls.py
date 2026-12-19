@@ -1,13 +1,15 @@
-from django.contrib.auth.views import LoginView, LogoutView
+from django.contrib.auth.views import LogoutView
 from django.urls import path
 from django.views.i18n import set_language
 
-from . import academic_views, homework_views, school_views, views
-from .forms import ContactLoginForm
+from . import academic_views, homework_views, school_views, security_views, views
 
 urlpatterns = [
     path("", views.home, name="home"),
-    path("login/", LoginView.as_view(template_name="sms/login.html", authentication_form=ContactLoginForm), name="login"),
+    path("login/", security_views.ThrottledLoginView.as_view(), name="login"),
+    path("login/authenticator/", security_views.verify_mfa, name="verify_mfa"),
+    path("account/recovery/", security_views.request_recovery, name="request_recovery"),
+    path("account/recovery/<uidb64>/<token>/", security_views.AccountResetView.as_view(), name="reset_password"),
     path("logout/", LogoutView.as_view(), name="logout"),
     path("language/", set_language, name="set_language"),
     path("schools/<slug:slug>/", views.workspace, name="workspace"),

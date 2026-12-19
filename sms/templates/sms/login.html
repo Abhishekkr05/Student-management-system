@@ -4,6 +4,7 @@
 <section class="card narrow">
 <h1>{% if request.LANGUAGE_CODE == 'hi' %}साइन इन करें{% else %}Sign in{% endif %}</h1>
 <form method="post">{% csrf_token %}
+{% if throttled %}<p role="alert">Too many sign-in attempts. Try again in a few minutes.</p>{% endif %}
 {{ form.non_field_errors }}
 <p><label for="{{ form.username.id_for_label }}">{% if request.LANGUAGE_CODE == 'hi' %}ईमेल या भारतीय मोबाइल नंबर{% else %}Email or Indian mobile number{% endif %}</label>
 {{ form.username }}{{ form.username.errors }}</p>
@@ -12,5 +13,6 @@
 <input type="hidden" name="next" value="{{ next }}">
 <button>{% if request.LANGUAGE_CODE == 'hi' %}साइन इन करें{% else %}Sign in{% endif %}</button>
 </form>
+<p><a href="{% url 'request_recovery' %}">Forgot your password?</a></p>
 </section>
 {% endblock %}

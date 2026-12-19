@@ -1,0 +1,10 @@
+{% extends "sms/base.html" %}
+{% block title %}Recover your account{% endblock %}
+{% block content %}
+<section class="card narrow">
+<h1>Reset your password</h1>
+<p>Enter the email address or Indian mobile number already registered on your account.</p>
+<form method="post">{% csrf_token %}{{ form.as_p }}<button>Send reset link</button></form>
+<p><a href="{% url 'login' %}">Back to sign in</a></p>
+</section>
+{% endblock %}
