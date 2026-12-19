@@ -1,0 +1,13 @@
+{% extends "sms/base.html" %}
+{% block title %}Set a new password{% endblock %}
+{% block content %}
+<section class="card narrow">
+<h1>Set a new password</h1>
+{% if validlink %}
+<form method="post">{% csrf_token %}{{ form.as_p }}<button>Set password</button></form>
+{% else %}
+<p>This reset link is invalid, expired, or already used.</p>
+<a href="{% url 'request_recovery' %}">Request a new reset link</a>
+{% endif %}
+</section>
+{% endblock %}

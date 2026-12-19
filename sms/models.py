@@ -218,3 +218,15 @@ class Homework(models.Model):
                 name="homework_due_after_publication",
             ),
         ]
+
+
+class SecurityAttempt(models.Model):
+    key = models.CharField(max_length=64, primary_key=True)
+    expires_at = models.DateTimeField(db_index=True)
+    count = models.PositiveIntegerField(default=0)
+
+
+class AccountSecurityEvent(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    action = models.CharField(max_length=40)
+    occurred_at = models.DateTimeField(auto_now_add=True)

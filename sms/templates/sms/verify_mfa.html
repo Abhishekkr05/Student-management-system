@@ -1,0 +1,17 @@
+{% extends "sms/base.html" %}
+{% block title %}Verify administrator sign-in{% endblock %}
+{% block content %}
+<section class="card narrow">
+<h1>{% if setup_key %}Set up an authenticator{% else %}Verify your sign-in{% endif %}</h1>
+{% if setup_key %}
+<p>In your authenticator app, add a time-based account called School Management System and enter this setup key. Keep the key private.</p>
+<p><code>{{ setup_key }}</code></p>
+{% endif %}
+<form method="post">
+{% csrf_token %}
+<input type="hidden" name="next" value="{{ next }}">
+{{ form.as_p }}
+<button>Verify code</button>
+</form>
+</section>
+{% endblock %}
