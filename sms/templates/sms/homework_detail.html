@@ -9,6 +9,7 @@
 <section class="card" style="overflow-wrap: anywhere">
 <h2>Instructions</h2>
 {{ assignment.instructions|linebreaks }}
+{% if attachment_name %}<p><a href="{% url 'homework_download' school.slug assignment.pk %}">Download {{ attachment_name }}</a></p>{% endif %}
 </section>
 {% if can_edit %}
 <p class="muted">Draft. Students can see the assignment after you publish it.</p>

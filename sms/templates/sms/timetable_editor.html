@@ -1,0 +1,11 @@
+{% extends "sms/school_shell.html" %}
+{% block school_content %}
+<a href="{% url 'timetable_term' school.slug term.pk %}">Back to {{ term }}</a>
+<h1>{% if slot %}Edit period{% else %}Add period{% endif %}</h1>
+<form class="card narrow" method="post">
+{% csrf_token %}
+{{ form.as_p }}
+<div class="actions"><button>Save period</button>
+{% if slot %}<button class="secondary" type="submit" name="remove" value="1" formnovalidate>Remove draft period</button>{% endif %}</div>
+</form>
+{% endblock %}

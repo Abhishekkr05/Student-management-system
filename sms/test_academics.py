@@ -1,3 +1,5 @@
+import csv
+import io
 from datetime import timedelta
 
 from django.test import TestCase
@@ -92,3 +94,57 @@ class AcademicWorkflowTests(TestCase):
         self.assertEqual(self.client.get(entry).status_code, 404)
         self.client.force_login(self.other_student.user)
         self.assertContains(self.client.get(history), "No attendance has been recorded for you")
+
+    def test_terms_reject_overlap_and_subject_codes_are_unique(self):
+        section = self.create_section()
+        payload = {"year": section.year_id, "starts_on": self.start, "ends_on": self.today, "name": "Term 1"}
+        self.assertEqual(self.client.post(self.setup_url("term"), payload).status_code, 302)
+        self.assertContains(self.client.post(self.setup_url("term"), {**payload, "name": "Term 2"}), "overlaps")
+        self.assertEqual(self.client.post(self.setup_url("subject"), {"code": "math", "name": "Maths"}).status_code, 302)
+        self.assertContains(
+            self.client.post(self.setup_url("subject"), {"code": "MATH", "name": "Mathematics"}),
+            "unique subject code",
+        )
+
+    def test_transfer_preserves_attendance_and_withdrawal_stops_future_roster(self):
+        section = self.create_section()
+        destination = Section.objects.create(year=section.year, grade=section.grade, name="B")
+        self.enroll(self.student, section, "Student One")
+        enrollment = Enrollment.objects.get(student=self.student)
+        Attendance.objects.create(enrollment=enrollment, day=self.today, status=Attendance.Status.PRESENT)
+        change = reverse("enrollment_change", args=["north", enrollment.pk])
+        self.assertContains(self.client.post(change, {
+            "effective_on": self.today, "destination": destination.pk,
+        }), "after the last recorded attendance")
+        transfer_date = self.today + timedelta(days=1)
+        self.assertRedirects(self.client.post(change, {
+            "effective_on": transfer_date, "destination": destination.pk,
+        }), reverse("academic_setup", args=["north"]))
+        enrollment.refresh_from_db()
+        self.assertEqual(enrollment.ends_on, self.today)
+        self.assertTrue(enrollment.attendance.filter(day=self.today).exists())
+        successor = Enrollment.objects.get(student=self.student, section=destination)
+        self.assertEqual(successor.starts_on, transfer_date)
+        self.assertEqual(self.client.post(change, {
+            "effective_on": transfer_date, "destination": destination.pk,
+        }).status_code, 200)
+        withdrawal = reverse("enrollment_change", args=["north", successor.pk])
+        self.assertEqual(self.client.post(withdrawal, {"effective_on": transfer_date + timedelta(days=1)}).status_code, 302)
+        successor.refresh_from_db()
+        self.assertEqual(successor.ends_on, transfer_date)
+
+    def test_attendance_export_is_scoped_and_spreadsheet_safe(self):
+        section = self.create_section()
+        self.enroll(self.student, section, "=demo")
+        enrollment = Enrollment.objects.get(student=self.student)
+        Attendance.objects.create(enrollment=enrollment, day=self.today, status=Attendance.Status.PRESENT)
+        export = reverse("attendance_export", args=["north", section.pk], query={"day": self.today})
+        result = self.client.get(export)
+        rows = list(csv.reader(io.StringIO(result.content.decode("utf-8-sig"))))
+        self.assertEqual(rows[1], [self.today.isoformat(), "'=demo", str(section), "Present"])
+        self.client.force_login(self.teacher.user)
+        self.assertEqual(self.client.get(export).status_code, 404)
+        section.teachers.add(self.teacher)
+        self.assertEqual(self.client.get(export).status_code, 200)
+        self.client.force_login(self.student.user)
+        self.assertEqual(self.client.get(export).status_code, 404)

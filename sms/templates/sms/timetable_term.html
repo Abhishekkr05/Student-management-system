@@ -1,0 +1,18 @@
+{% extends "sms/school_shell.html" %}
+{% block school_content %}
+<a href="{% url 'timetable' school.slug %}">Back to timetable</a>
+<h1>{{ term }}</h1>
+{% if term.timetable_published_at %}
+<p>Published</p>
+{% else %}
+<p>Draft</p>
+{% if publish_error %}<p role="alert">{{ publish_error }}</p>{% endif %}
+<div class="actions">
+<a class="button" href="{% url 'timetable_slot_create' school.slug term.pk %}">Add period</a>
+{% if slots %}
+<form method="post" action="{% url 'timetable_publish' school.slug term.pk %}">{% csrf_token %}<button>Publish timetable</button></form>
+{% endif %}
+</div>
+{% endif %}
+{% include "sms/timetable_rows.html" %}
+{% endblock %}

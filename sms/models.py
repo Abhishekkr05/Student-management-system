@@ -230,3 +230,83 @@ class AccountSecurityEvent(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     action = models.CharField(max_length=40)
     occurred_at = models.DateTimeField(auto_now_add=True)
+
+
+class Term(models.Model):
+    year = models.ForeignKey(AcademicYear, on_delete=models.PROTECT, related_name="terms")
+    name = models.CharField(max_length=40)
+    starts_on = models.DateField()
+    ends_on = models.DateField()
+    timetable_published_at = models.DateTimeField(null=True, editable=False)
+
+    class Meta:
+        ordering = ["-year__starts_on", "starts_on", "name"]
+        constraints = [
+            models.UniqueConstraint(fields=["year", "name"], name="unique_year_term_name"),
+            models.CheckConstraint(condition=models.Q(ends_on__gte=models.F("starts_on")), name="valid_term_dates"),
+        ]
+
+    def __str__(self):
+        return f"{self.year} · {self.name}"
+
+
+class Subject(models.Model):
+    school = models.ForeignKey(School, on_delete=models.PROTECT, related_name="subjects")
+    code = models.CharField(max_length=16)
+    name = models.CharField(max_length=80)
+
+    class Meta:
+        ordering = ["name", "code"]
+        constraints = [models.UniqueConstraint(fields=["school", "code"], name="unique_school_subject_code")]
+
+    def __str__(self):
+        return f"{self.name} ({self.code})"
+
+
+class TimetableSlot(models.Model):
+    WEEKDAYS = (
+        (1, "Monday"), (2, "Tuesday"), (3, "Wednesday"), (4, "Thursday"),
+        (5, "Friday"), (6, "Saturday"), (7, "Sunday"),
+    )
+
+    term = models.ForeignKey(Term, on_delete=models.PROTECT, related_name="slots")
+    section = models.ForeignKey(Section, on_delete=models.PROTECT)
+    subject = models.ForeignKey(Subject, on_delete=models.PROTECT)
+    teacher = models.ForeignKey(Membership, on_delete=models.PROTECT)
+    weekday = models.PositiveSmallIntegerField(choices=WEEKDAYS)
+    starts_at = models.TimeField()
+    ends_at = models.TimeField()
+    room = models.CharField(max_length=60, blank=True)
+
+    class Meta:
+        ordering = ["weekday", "starts_at", "pk"]
+        constraints = [
+            models.CheckConstraint(condition=models.Q(ends_at__gt=models.F("starts_at")), name="valid_timetable_period"),
+            models.CheckConstraint(condition=models.Q(weekday__gte=1, weekday__lte=7), name="valid_timetable_weekday"),
+        ]
+
+
+class HomeworkAttachment(models.Model):
+    homework = models.OneToOneField(Homework, on_delete=models.CASCADE, related_name="attachment")
+    filename = models.CharField(max_length=120)
+    content = models.BinaryField()
+
+
+class Announcement(models.Model):
+    school = models.ForeignKey(School, on_delete=models.PROTECT)
+    author = models.ForeignKey(User, on_delete=models.PROTECT)
+    section = models.ForeignKey(Section, on_delete=models.PROTECT, null=True, blank=True)
+    audience_role = models.CharField(max_length=12, choices=Membership.Role.choices, blank=True)
+    title = models.CharField(max_length=120)
+    body = models.TextField(max_length=6000)
+    publish_at = models.DateTimeField()
+
+    class Meta:
+        ordering = ["-publish_at", "-pk"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(section__isnull=True) | models.Q(audience_role=""),
+                name="announcement_has_one_audience",
+            ),
+        ]
+        indexes = [models.Index(fields=["school", "publish_at"])]
