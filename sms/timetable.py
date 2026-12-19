@@ -1,5 +1,4 @@
 from collections import defaultdict
-from datetime import timedelta
 from zoneinfo import ZoneInfo
 
 from django import forms
@@ -109,7 +108,8 @@ def overlap(first, second):
         return False
     first_day = max(first.term.starts_on, second.term.starts_on)
     last_day = min(first.term.ends_on, second.term.ends_on)
-    return first_day + timedelta(days=(first.weekday - first_day.isoweekday()) % 7) <= last_day
+    weekday_offset = (first.weekday - first_day.isoweekday()) % 7
+    return weekday_offset <= (last_day - first_day).days
 
 
 def conflict(slot, others):

@@ -284,3 +284,29 @@ class TimetableSlot(models.Model):
             models.CheckConstraint(condition=models.Q(ends_at__gt=models.F("starts_at")), name="valid_timetable_period"),
             models.CheckConstraint(condition=models.Q(weekday__gte=1, weekday__lte=7), name="valid_timetable_weekday"),
         ]
+
+
+class HomeworkAttachment(models.Model):
+    homework = models.OneToOneField(Homework, on_delete=models.CASCADE, related_name="attachment")
+    filename = models.CharField(max_length=120)
+    content = models.BinaryField()
+
+
+class Announcement(models.Model):
+    school = models.ForeignKey(School, on_delete=models.PROTECT)
+    author = models.ForeignKey(User, on_delete=models.PROTECT)
+    section = models.ForeignKey(Section, on_delete=models.PROTECT, null=True, blank=True)
+    audience_role = models.CharField(max_length=12, choices=Membership.Role.choices, blank=True)
+    title = models.CharField(max_length=120)
+    body = models.TextField(max_length=6000)
+    publish_at = models.DateTimeField()
+
+    class Meta:
+        ordering = ["-publish_at", "-pk"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(section__isnull=True) | models.Q(audience_role=""),
+                name="announcement_has_one_audience",
+            ),
+        ]
+        indexes = [models.Index(fields=["school", "publish_at"])]
