@@ -2,7 +2,7 @@ from django.contrib.auth.views import LogoutView
 from django.urls import path
 from django.views.i18n import set_language
 
-from . import academic_views, announcements, homework_views, school_views, security_views, timetable, views
+from . import academic_views, announcements, exams, homework_views, report_cards, school_views, security_views, timetable, views
 
 urlpatterns = [
     path("", views.home, name="home"),
@@ -38,6 +38,16 @@ urlpatterns = [
     path("schools/<slug:slug>/modules/timetable/<int:term_id>/publish/", timetable.timetable_publish, name="timetable_publish"),
     path("schools/<slug:slug>/modules/announcements/", announcements.announcement_list, name="announcements"),
     path("schools/<slug:slug>/modules/announcements/new/", announcements.announcement_create, name="announcement_create"),
+    path("schools/<slug:slug>/modules/exams/", exams.exams, name="exams"),
+    path("schools/<slug:slug>/modules/exams/new/", exams.exam_setup, name="exam_create"),
+    path("schools/<slug:slug>/modules/exams/scales/new/", exams.exam_setup, {"scale": True}, name="scale_create"),
+    path("schools/<slug:slug>/modules/exams/<int:assessment_id>/", exams.exam_detail, name="exam_detail"),
+    path("schools/<slug:slug>/modules/exams/<int:assessment_id>/edit/", exams.exam_edit, name="exam_edit"),
+    path("schools/<slug:slug>/modules/exams/<int:assessment_id>/publish/", exams.exam_publish, name="exam_publish"),
+    path("schools/<slug:slug>/modules/exams/<int:assessment_id>/marks/<int:enrollment_id>/", exams.exam_mark, name="exam_mark"),
+    path("schools/<slug:slug>/modules/exams/<int:assessment_id>/corrections/<int:correction_id>/", exams.review_correction, name="review_grade_correction"),
+    path("schools/<slug:slug>/modules/report-cards/", report_cards.report_cards, name="report_cards"),
+    path("schools/<slug:slug>/modules/report-cards/<int:term_id>/<int:student_id>/", report_cards.report_card, name="report_card"),
     path("schools/<slug:slug>/modules/<slug:key>/", school_views.module_page, name="school_module"),
     path("schools/<slug:slug>/invite/", views.invite, name="invite"),
     path("schools/<slug:slug>/memberships/<int:membership_id>/deactivate/", views.deactivate, name="deactivate"),

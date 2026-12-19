@@ -1,0 +1,9 @@
+{% extends "sms/school_shell.html" %}
+{% block school_content %}
+<a href="{% url 'exams' school.slug %}">Back to exams</a>
+<h1>{{ heading }}</h1>
+<form class="card narrow" method="post">{% csrf_token %}
+{{ form.as_p }}
+<button>Save</button>
+</form>
+{% endblock %}

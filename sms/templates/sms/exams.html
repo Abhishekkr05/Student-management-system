@@ -1,0 +1,37 @@
+{% extends "sms/school_shell.html" %}
+{% block school_content %}
+<div class="page-heading">
+<h1>Exams</h1>
+{% if exam_admin %}
+<div class="actions">
+<a class="button secondary" href="{% url 'scale_create' school.slug %}">Add grading scale</a>
+{% if scales %}<a class="button" href="{% url 'exam_create' school.slug %}">Create assessment</a>{% endif %}
+</div>
+{% endif %}
+</div>
+<section class="card scroll">
+<table>
+<thead><tr><th scope="col">Assessment</th><th scope="col">Section</th><th scope="col">Subject</th><th scope="col">Date</th><th scope="col">Status</th></tr></thead>
+<tbody>{% for assessment in assessments %}
+<tr><td><a href="{% url 'exam_detail' school.slug assessment.pk %}">{{ assessment.title }}</a></td><td>{{ assessment.section }}</td><td>{{ assessment.subject }}</td><td>{{ assessment.held_on|date:"j M Y" }}</td><td>{% if assessment.published_at %}Published{% else %}Draft{% endif %}</td></tr>
+{% empty %}<tr><td colspan="5">No assessments are available.</td></tr>{% endfor %}</tbody>
+</table>
+{% include "sms/pagination.html" with page=assessments %}
+</section>
+{% if pending_corrections %}
+<section class="card">
+<h2>Pending corrections</h2>
+<ul>{% for correction in pending_corrections %}
+<li><a href="{% url 'exam_mark' school.slug correction.mark.assessment_id correction.mark.enrollment_id %}">{{ correction.mark.enrollment.student_name }} · {{ correction.mark.assessment.title }}</a></li>
+{% endfor %}</ul>
+</section>
+{% endif %}
+{% if exam_admin %}
+<section class="card">
+<h2>Grading scales</h2>
+<ul>{% for scale in scales %}
+<li>{{ scale.name }} · {% for band in scale.bands %}{{ band.grade }} from {{ band.minimum }}%{% if not forloop.last %}, {% endif %}{% endfor %}</li>
+{% empty %}<li>Add a grading scale before creating an assessment.</li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% endblock %}

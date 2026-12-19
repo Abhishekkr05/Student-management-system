@@ -1,0 +1,39 @@
+{% extends "sms/school_shell.html" %}
+{% block school_content %}
+<a href="{% url 'exams' school.slug %}">Back to exams</a>
+<h1>{{ assessment.title }}</h1>
+<p>{{ assessment.section }} · {{ assessment.subject }} · {{ assessment.held_on|date:"j M Y" }}</p>
+<p>Maximum marks {{ assessment.max_marks }} · {{ assessment.scale }} · {% if assessment.published_at %}Published{% else %}Draft{% endif %}</p>
+{% for message in messages %}<p role="{% if message.level_tag == 'error' %}alert{% else %}status{% endif %}">{{ message }}</p>{% endfor %}
+{% if not assessment.published_at %}
+<p>{{ marked_count }} of {{ roster_count }} students marked</p>
+{% if exam_admin %}<p><a href="{% url 'exam_edit' school.slug assessment.pk %}">{% if marked_count %}Reassign teacher{% else %}Edit assessment{% endif %}</a></p>{% endif %}
+{% if can_mark and roster_count and marked_count == roster_count %}
+<form method="post" action="{% url 'exam_publish' school.slug assessment.pk %}">
+{% csrf_token %}
+<input type="hidden" name="version" value="{{ assessment.draft_version }}">
+<button>Publish marks to report cards</button>
+</form>
+{% endif %}
+{% endif %}
+<section class="card scroll">
+<table>
+<thead><tr><th scope="col">Student</th><th scope="col">Status</th><th scope="col">Marks</th><th scope="col">Action</th></tr></thead>
+<tbody>
+{% for enrollment in roster %}{% with mark=enrollment.assessment_marks.0 %}
+<tr>
+<td>{{ enrollment.student_name }}</td>
+<td>{% if mark %}{{ mark.get_status_display }}{% else %}Unmarked{% endif %}</td>
+<td>{% if mark and mark.points != None %}{{ mark.points }}{% else %}—{% endif %}</td>
+<td>
+{% if mark or can_mark %}
+<a href="{% url 'exam_mark' school.slug assessment.pk enrollment.pk %}" aria-label="Open marks for {{ enrollment.student_name }}">{% if assessment.published_at %}View history{% elif can_mark %}Enter marks{% else %}View marks{% endif %}</a>
+{% endif %}
+</td>
+</tr>
+{% endwith %}{% empty %}<tr><td colspan="4">No students are on this assessment roster.</td></tr>{% endfor %}
+</tbody>
+</table>
+{% include "sms/pagination.html" with page=roster %}
+</section>
+{% endblock %}

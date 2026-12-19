@@ -17,7 +17,7 @@ from .academic_forms import (
     AcademicYearForm, AttendanceDateForm, AttendanceEntryForm, EnrollmentChangeForm, EnrollmentForm,
     SectionForm, SectionTeacherForm, SubjectForm, TermForm, school_accounts,
 )
-from .models import Attendance, AttendanceChange, AuditEvent, Enrollment, Membership, Section, Term
+from .models import Attendance, AttendanceChange, AuditEvent, Enrollment, Membership, School, Section, Term
 from .school_views import module_context
 
 SETUP_FORMS = {
@@ -67,6 +67,7 @@ def academic_setup(request, slug, operation=None):
                         form.add_error("starts_on", "This term overlaps another term in the same year.")
                 existing_enrollment = False
                 if operation == "enrollment":
+                    School.objects.select_for_update().get(pk=school.pk)
                     student = get_object_or_404(
                         school_accounts(school, Membership.Role.STUDENT).select_for_update(),
                         pk=form.instance.student_id,
@@ -102,6 +103,7 @@ def enrollment_change(request, slug, enrollment_id):
     )
     if request.method == "POST" and form.is_valid():
         with transaction.atomic():
+            School.objects.select_for_update().get(pk=school.pk)
             student = school.memberships.select_for_update().get(pk=enrollment.student_id)
             enrollment = enrollments.select_for_update().get(pk=enrollment_id)
             day = form.cleaned_data["effective_on"]
@@ -113,6 +115,8 @@ def enrollment_change(request, slug, enrollment_id):
                 form.add_error("effective_on", "Choose a date after enrollment began and on or before its current end.")
             elif enrollment.attendance.filter(day__gte=day).exists():
                 form.add_error("effective_on", "Choose a date after the last recorded attendance in this section.")
+            elif enrollment.marks.filter(assessment__held_on__gte=day).exists():
+                form.add_error("effective_on", "Choose a date after the last assessment with recorded marks in this section.")
             elif destination and (
                 not student.is_active
                 or not student.user.is_active
