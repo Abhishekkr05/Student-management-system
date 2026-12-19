@@ -6,18 +6,24 @@ from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Exists, OuterRef, Q
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.http import content_disposition_header
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST
 
 from .academic_forms import DateInput
-from .models import AuditEvent, Enrollment, Homework, Membership, Section, SectionTeacher
+from .models import AuditEvent, Enrollment, Homework, HomeworkAttachment, Membership, Section, SectionTeacher
 from .school_views import module_context
 
 
 class HomeworkForm(forms.ModelForm):
+    attachment = forms.FileField(
+        required=False, label="Attach PDF (up to 2 MB)",
+        widget=forms.FileInput(attrs={"accept": ".pdf,application/pdf"}),
+    )
+    remove_attachment = forms.BooleanField(required=False, label="Remove current attachment")
     version = forms.IntegerField(min_value=0, widget=forms.HiddenInput)
 
     class Meta:
@@ -30,6 +36,18 @@ class HomeworkForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields["section"].queryset = sections
         self.initial["version"] = self.instance.version if self.instance.pk else 0
+        if not self.instance.pk or not HomeworkAttachment.objects.filter(homework=self.instance).exists():
+            self.fields.pop("remove_attachment")
+
+    def clean_attachment(self):
+        attachment = self.cleaned_data["attachment"]
+        if attachment:
+            if attachment.size > 2 * 1024 * 1024:
+                raise forms.ValidationError("Choose a PDF file of 2 MB or less.")
+            if not attachment.name.lower().endswith(".pdf") or attachment.read(5) != b"%PDF-":
+                raise forms.ValidationError("Choose a PDF file.")
+            attachment.seek(0)
+        return attachment
 
     def clean(self):
         values = super().clean()
@@ -85,6 +103,7 @@ def homework_detail(request, slug, homework_id):
     context, _, visible, editable = homework_scope(request, slug)
     assignment = get_object_or_404(visible, pk=homework_id)
     context["assignment"] = assignment
+    context["attachment_name"] = HomeworkAttachment.objects.filter(homework=assignment).values_list("filename", flat=True).first()
     context["can_edit"] = assignment.published_on is None and editable.filter(pk=homework_id).exists()
     return render(request, "sms/homework_detail.html", context)
 
@@ -103,7 +122,9 @@ def homework_editor(request, slug, homework_id=None):
                 editable.select_for_update(), pk=homework_id, published_on__isnull=True,
             )
         form = HomeworkForm(
-            request.POST if request.method == "POST" else None, instance=assignment, sections=sections,
+            request.POST if request.method == "POST" else None,
+            request.FILES if request.method == "POST" else None,
+            instance=assignment, sections=sections,
         )
         if request.method == "POST" and form.is_valid():
             saved = form.save(commit=False)
@@ -112,6 +133,12 @@ def homework_editor(request, slug, homework_id=None):
             else:
                 saved.version += 1
             saved.save()
+            if attachment := form.cleaned_data["attachment"]:
+                HomeworkAttachment.objects.update_or_create(
+                    homework=saved, defaults={"filename": attachment.name[:120], "content": attachment.read()},
+                )
+            elif form.cleaned_data.get("remove_attachment"):
+                HomeworkAttachment.objects.filter(homework=saved).delete()
             AuditEvent.objects.create(
                 school=context["school"], actor=request.user,
                 action="homework_created" if assignment is None else "homework_updated", target_id=saved.pk,
@@ -146,3 +173,13 @@ def homework_publish(request, slug, homework_id):
         )
         messages.success(request, "Homework published.")
     return target
+
+
+@never_cache
+@login_required
+def homework_download(request, slug, homework_id):
+    _, _, visible, _ = homework_scope(request, slug)
+    attachment = get_object_or_404(HomeworkAttachment, homework_id=homework_id, homework__in=visible)
+    response = HttpResponse(bytes(attachment.content), content_type="application/octet-stream")
+    response["Content-Disposition"] = content_disposition_header(True, attachment.filename)
+    return response

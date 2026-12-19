@@ -23,7 +23,7 @@ MODULES = {
     "staff": SchoolModule("Staff", "Teacher and staff accounts in this branch.", DIRECTORY_ROLES, "School office"),
     "admissions": SchoolModule("Admissions", "Applications, reviews and enrollment.", DIRECTORY_ROLES, "School office"),
     "academic-setup": SchoolModule("Academic setup", "Academic years, sections, teacher assignments and enrollment.", DIRECTORY_ROLES, "Academics"),
-    "timetable": SchoolModule("Timetable", "Published class and teaching schedules.", ACADEMIC_ROLES, "Academics"),
+    "timetable": SchoolModule("Timetable", "Published class and teaching schedules.", (Role.ADMIN, Role.OFFICE, Role.TEACHER, Role.STUDENT), "Academics"),
     "attendance": SchoolModule("Attendance", "Daily attendance and corrections.", (Role.ADMIN, Role.OFFICE, Role.TEACHER, Role.STUDENT), "Academics"),
     "homework": SchoolModule("Homework", "Class assignments and due dates.", (Role.ADMIN, Role.OFFICE, Role.TEACHER, Role.STUDENT), "Academics"),
     "exams": SchoolModule("Exams", "Assessments, marking and grade publication.", (Role.ADMIN, Role.TEACHER), "Academics"),

@@ -1,0 +1,15 @@
+{% extends "sms/school_shell.html" %}
+{% block school_content %}
+<h1>Timetable</h1>
+{% if manager %}
+<section class="card">
+<h2>Term schedules</h2>
+<ul>{% for term in terms %}
+<li><a href="{% url 'timetable_term' school.slug term.pk %}">{{ term }}</a> · {% if term.timetable_published_at %}Published{% else %}Draft{% endif %}</li>
+{% empty %}<li>Create a term in Academic setup to begin.</li>{% endfor %}</ul>
+</section>
+{% else %}
+<form class="card narrow" method="get">{{ date_form.as_p }}<button>View schedule</button></form>
+{% include "sms/timetable_rows.html" %}
+{% endif %}
+{% endblock %}

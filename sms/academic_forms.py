@@ -1,6 +1,6 @@
 from django import forms
 
-from .models import AcademicYear, Attendance, Enrollment, Membership, Section, SectionTeacher
+from .models import AcademicYear, Attendance, Enrollment, Membership, Section, SectionTeacher, Subject, Term
 
 
 class DateInput(forms.DateInput):
@@ -99,3 +99,56 @@ class AttendanceEntryForm(forms.Form):
     status = forms.ChoiceField(choices=[("", "Choose a status"), *Attendance.Status.choices])
     version = forms.IntegerField(min_value=0, widget=forms.HiddenInput)
     reason = forms.CharField(max_length=240, required=False, label="Correction reason")
+
+
+class TermForm(forms.ModelForm):
+    class Meta:
+        model = Term
+        fields = ["year", "name", "starts_on", "ends_on"]
+        widgets = {"starts_on": DateInput(), "ends_on": DateInput()}
+
+    def __init__(self, *args, school, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["year"].queryset = school.academic_years.all()
+
+    def clean(self):
+        values = super().clean()
+        year, start, end = (values.get(key) for key in ("year", "starts_on", "ends_on"))
+        if year and start and end and not year.starts_on <= start <= end <= year.ends_on:
+            self.add_error("ends_on", "Choose an ordered date range within the academic year.")
+        return values
+
+
+class SubjectForm(forms.ModelForm):
+    class Meta:
+        model = Subject
+        fields = ["code", "name"]
+
+    def __init__(self, *args, school, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.instance.school = school
+
+    def clean_code(self):
+        code = self.cleaned_data["code"].upper()
+        if len(code) > self.fields["code"].max_length or self.instance.school.subjects.filter(code=code).exists():
+            raise forms.ValidationError("Use a unique subject code of at most 16 characters.")
+        return code
+
+
+class EnrollmentChangeForm(forms.Form):
+    effective_on = forms.DateField(
+        widget=DateInput(), label="Effective date",
+        help_text="The student's final day in their current section is the day before this date.",
+    )
+    destination = forms.ModelChoiceField(queryset=Section.objects.none(), required=False, label="New section")
+
+    def __init__(self, *args, enrollment, school, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["destination"].queryset = Section.objects.filter(year__school=school).exclude(
+            pk=enrollment.section_id,
+        ).select_related("year")
+        if enrollment.student.is_active:
+            self.fields["destination"].help_text = "Leave blank to withdraw without transferring."
+        else:
+            self.fields["destination"].queryset = self.fields["destination"].queryset.none()
+            self.fields["destination"].help_text = "Reactivate the student account before transferring it."
