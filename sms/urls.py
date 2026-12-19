@@ -2,7 +2,7 @@ from django.contrib.auth.views import LogoutView
 from django.urls import path
 from django.views.i18n import set_language
 
-from . import academic_views, homework_views, school_views, security_views, views
+from . import academic_views, homework_views, school_views, security_views, timetable, views
 
 urlpatterns = [
     path("", views.home, name="home"),
@@ -29,6 +29,11 @@ urlpatterns = [
     path("schools/<slug:slug>/modules/homework/<int:homework_id>/", homework_views.homework_detail, name="homework_detail"),
     path("schools/<slug:slug>/modules/homework/<int:homework_id>/edit/", homework_views.homework_editor, name="homework_edit"),
     path("schools/<slug:slug>/modules/homework/<int:homework_id>/publish/", homework_views.homework_publish, name="homework_publish"),
+    path("schools/<slug:slug>/modules/timetable/", timetable.timetable, name="timetable"),
+    path("schools/<slug:slug>/modules/timetable/<int:term_id>/", timetable.timetable_term, name="timetable_term"),
+    path("schools/<slug:slug>/modules/timetable/<int:term_id>/periods/new/", timetable.timetable_editor, name="timetable_slot_create"),
+    path("schools/<slug:slug>/modules/timetable/<int:term_id>/periods/<int:slot_id>/", timetable.timetable_editor, name="timetable_slot_edit"),
+    path("schools/<slug:slug>/modules/timetable/<int:term_id>/publish/", timetable.timetable_publish, name="timetable_publish"),
     path("schools/<slug:slug>/modules/<slug:key>/", school_views.module_page, name="school_module"),
     path("schools/<slug:slug>/invite/", views.invite, name="invite"),
     path("schools/<slug:slug>/memberships/<int:membership_id>/deactivate/", views.deactivate, name="deactivate"),
