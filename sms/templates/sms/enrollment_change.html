@@ -1,0 +1,10 @@
+{% extends "sms/school_shell.html" %}
+{% block school_content %}
+<a href="{% url 'academic_setup' school.slug %}">Back to academic setup</a>
+<h1>Transfer or withdraw {{ enrollment.student_name }}</h1>
+<p>{{ enrollment.section }}</p>
+<form class="card narrow" method="post">{% csrf_token %}
+{{ form.as_p }}
+<button>Save enrollment change</button>
+</form>
+{% endblock %}

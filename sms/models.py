@@ -230,3 +230,33 @@ class AccountSecurityEvent(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     action = models.CharField(max_length=40)
     occurred_at = models.DateTimeField(auto_now_add=True)
+
+
+class Term(models.Model):
+    year = models.ForeignKey(AcademicYear, on_delete=models.PROTECT, related_name="terms")
+    name = models.CharField(max_length=40)
+    starts_on = models.DateField()
+    ends_on = models.DateField()
+
+    class Meta:
+        ordering = ["-year__starts_on", "starts_on", "name"]
+        constraints = [
+            models.UniqueConstraint(fields=["year", "name"], name="unique_year_term_name"),
+            models.CheckConstraint(condition=models.Q(ends_on__gte=models.F("starts_on")), name="valid_term_dates"),
+        ]
+
+    def __str__(self):
+        return f"{self.year} · {self.name}"
+
+
+class Subject(models.Model):
+    school = models.ForeignKey(School, on_delete=models.PROTECT, related_name="subjects")
+    code = models.CharField(max_length=16)
+    name = models.CharField(max_length=80)
+
+    class Meta:
+        ordering = ["name", "code"]
+        constraints = [models.UniqueConstraint(fields=["school", "code"], name="unique_school_subject_code")]
+
+    def __str__(self):
+        return f"{self.name} ({self.code})"

@@ -19,6 +19,7 @@ urlpatterns = [
     path("schools/<slug:slug>/id-cards/<uuid:card_id>/", school_views.card_detail, name="card_detail"),
     path("schools/<slug:slug>/id-cards/<uuid:card_id>/edit/", school_views.card_editor, name="card_edit"),
     path("schools/<slug:slug>/modules/academic-setup/", academic_views.academic_setup, name="academic_setup"),
+    path("schools/<slug:slug>/modules/academic-setup/enrollments/<int:enrollment_id>/change/", academic_views.enrollment_change, name="enrollment_change"),
     path("schools/<slug:slug>/modules/academic-setup/<slug:operation>/", academic_views.academic_setup, name="academic_edit"),
     path("schools/<slug:slug>/modules/attendance/", academic_views.attendance_page, name="attendance"),
     path("schools/<slug:slug>/modules/attendance/<int:section_id>/", academic_views.attendance_register, name="attendance_register"),
