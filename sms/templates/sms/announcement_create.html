@@ -1,0 +1,10 @@
+{% extends "sms/school_shell.html" %}
+{% block school_content %}
+<a href="{% url 'announcements' school.slug %}">Back to announcements</a>
+<h1>Create announcement</h1>
+<form class="card" method="post">
+{% csrf_token %}
+{{ form.as_p }}
+<button>Publish or schedule</button>
+</form>
+{% endblock %}

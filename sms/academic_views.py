@@ -1,3 +1,4 @@
+import csv
 from datetime import timedelta
 from zoneinfo import ZoneInfo
 
@@ -5,7 +6,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
 from django.db.models import Prefetch
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -105,7 +106,10 @@ def enrollment_change(request, slug, enrollment_id):
             enrollment = enrollments.select_for_update().get(pk=enrollment_id)
             day = form.cleaned_data["effective_on"]
             destination = form.cleaned_data["destination"]
-            if not enrollment.starts_on < day <= enrollment.ends_on:
+            today = timezone.localdate(timezone=ZoneInfo(school.timezone))
+            if day < today:
+                form.add_error("effective_on", "Choose today or a future date to preserve enrollment history.")
+            elif not enrollment.starts_on < day <= enrollment.ends_on:
                 form.add_error("effective_on", "Choose a date after enrollment began and on or before its current end.")
             elif enrollment.attendance.filter(day__gte=day).exists():
                 form.add_error("effective_on", "Choose a date after the last recorded attendance in this section.")
@@ -170,7 +174,7 @@ def attendance_page(request, slug):
 @never_cache
 @login_required
 @require_http_methods(["GET", "POST"])
-def attendance_register(request, slug, section_id, enrollment_id=None):
+def attendance_register(request, slug, section_id, enrollment_id=None, export=False):
     context = module_context(request.user, slug, "attendance")
     school = context["school"]
     sections, can_manage, teacher_ids = attendance_scope(context)
@@ -181,7 +185,7 @@ def attendance_register(request, slug, section_id, enrollment_id=None):
     default_day = default_day if default_day >= section.year.starts_on else None
     date_form = AttendanceDateForm(request.GET if "day" in request.GET else None, initial={"day": default_day})
     day = date_form.cleaned_data["day"] if date_form.is_bound and date_form.is_valid() else default_day
-    if enrollment_id is not None and not date_form.is_bound:
+    if (enrollment_id is not None or export) and not date_form.is_bound:
         raise Http404
     if date_form.errors:
         day = None
@@ -191,7 +195,7 @@ def attendance_register(request, slug, section_id, enrollment_id=None):
 
     context.update(section=section, day=day, date_form=date_form, can_mark=can_mark)
     if day is None:
-        if enrollment_id is not None:
+        if enrollment_id is not None or export:
             raise Http404
         return render(request, "sms/attendance_register.html", context)
 
@@ -200,7 +204,24 @@ def attendance_register(request, slug, section_id, enrollment_id=None):
     if enrollment_id is None:
         if request.method == "POST":
             raise Http404
-        context["roster"] = roster.prefetch_related(Prefetch("attendance", queryset=records, to_attr="daily_record"))
+        roster = roster.prefetch_related(Prefetch("attendance", queryset=records, to_attr="daily_record"))
+        if export:
+            response = HttpResponse(content_type="text/csv; charset=utf-8")
+            response["Content-Disposition"] = f'attachment; filename="attendance-{day.isoformat()}.csv"'
+            response.write("\ufeff")
+            writer = csv.writer(response)
+            writer.writerow(("Date", "Student", "Section", "Status"))
+            for enrollment in roster:
+                record = next(iter(enrollment.daily_record), None)
+                writer.writerow((
+                    day.isoformat(), csv_cell(enrollment.student_name), csv_cell(str(section)),
+                    record.get_status_display() if record else "Unmarked",
+                ))
+            AuditEvent.objects.create(
+                school=school, actor=request.user, action="attendance_exported", target_id=section.pk,
+            )
+            return response
+        context["roster"] = roster
         return render(request, "sms/attendance_register.html", context)
 
     if not can_mark:
@@ -237,3 +258,9 @@ def attendance_register(request, slug, section_id, enrollment_id=None):
 
     context.update(enrollment=enrollment, form=form, changes=record.changes.all() if record else [])
     return render(request, "sms/attendance_entry.html", context)
+
+
+def csv_cell(value):
+    if value.startswith(("\t", "\r", "\n")) or value.lstrip().startswith(("=", "+", "-", "@")):
+        return "'" + value
+    return value

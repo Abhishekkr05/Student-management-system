@@ -1,3 +1,5 @@
+import csv
+import io
 from datetime import timedelta
 
 from django.test import TestCase
@@ -130,3 +132,19 @@ class AcademicWorkflowTests(TestCase):
         self.assertEqual(self.client.post(withdrawal, {"effective_on": transfer_date + timedelta(days=1)}).status_code, 302)
         successor.refresh_from_db()
         self.assertEqual(successor.ends_on, transfer_date)
+
+    def test_attendance_export_is_scoped_and_spreadsheet_safe(self):
+        section = self.create_section()
+        self.enroll(self.student, section, "=demo")
+        enrollment = Enrollment.objects.get(student=self.student)
+        Attendance.objects.create(enrollment=enrollment, day=self.today, status=Attendance.Status.PRESENT)
+        export = reverse("attendance_export", args=["north", section.pk], query={"day": self.today})
+        result = self.client.get(export)
+        rows = list(csv.reader(io.StringIO(result.content.decode("utf-8-sig"))))
+        self.assertEqual(rows[1], [self.today.isoformat(), "'=demo", str(section), "Present"])
+        self.client.force_login(self.teacher.user)
+        self.assertEqual(self.client.get(export).status_code, 404)
+        section.teachers.add(self.teacher)
+        self.assertEqual(self.client.get(export).status_code, 200)
+        self.client.force_login(self.student.user)
+        self.assertEqual(self.client.get(export).status_code, 404)
