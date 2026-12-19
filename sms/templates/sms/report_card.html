@@ -1,0 +1,17 @@
+{% extends "sms/school_shell.html" %}
+{% block school_content %}
+<div class="screen-only"><a href="{% url 'report_cards' school.slug %}">Back to report cards</a></div>
+<div class="page-heading">
+<div><h1>{{ student_name }}</h1><p>{{ school.name }} · {{ term }}</p></div>
+<button class="screen-only" type="button" onclick="window.print()">Print report card</button>
+</div>
+<section class="card scroll printable">
+<table>
+<thead><tr><th scope="col">Assessment</th><th scope="col">Subject</th><th scope="col">Section</th><th scope="col">Date</th><th scope="col">Result</th><th scope="col">Grade</th></tr></thead>
+<tbody>{% for mark in marks %}
+<tr><td>{{ mark.assessment.title }}</td><td>{{ mark.assessment.subject }}</td><td>{{ mark.assessment.section }}</td><td>{{ mark.assessment.held_on|date:"j M Y" }}</td>
+<td>{% if mark.points != None %}{{ mark.points }} / {{ mark.assessment.max_marks }}{% else %}{{ mark.get_status_display }}{% endif %}</td><td>{{ mark.grade|default:"—" }}</td></tr>
+{% endfor %}</tbody>
+</table>
+</section>
+{% endblock %}

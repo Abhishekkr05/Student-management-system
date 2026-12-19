@@ -1,0 +1,40 @@
+{% extends "sms/school_shell.html" %}
+{% block school_content %}
+<a href="{% url 'exam_detail' school.slug assessment.pk %}">Back to {{ assessment.title }}</a>
+<h1>{{ enrollment.student_name }}</h1>
+<p>{{ assessment.title }} · Maximum marks {{ assessment.max_marks }}</p>
+{% if mark %}
+<p>{% if assessment.published_at %}Published result{% else %}Saved result{% endif %} · {{ mark.get_status_display }}{% if mark.points != None %} · {{ mark.points }}{% endif %}</p>
+{% endif %}
+{% if form %}
+<section class="card narrow">
+<h2>{% if assessment.published_at %}Request a correction{% else %}Enter marks{% endif %}</h2>
+{% if assessment.published_at %}<p>A different school administrator must approve the request before the published result changes.</p>{% endif %}
+<form method="post">{% csrf_token %}{{ form.as_p }}
+<button>{% if assessment.published_at %}Submit correction{% else %}Save marks{% endif %}</button>
+</form>
+</section>
+{% endif %}
+{% if corrections %}
+<section class="card">
+<h2>Correction history</h2>
+{% for correction in corrections %}
+<article>
+<h3>{{ correction.get_decision_display }}</h3>
+<p>{{ correction.get_previous_status_display }}{% if correction.previous_points != None %} ({{ correction.previous_points }}){% endif %}
+→ {{ correction.get_new_status_display }}{% if correction.new_points != None %} ({{ correction.new_points }}){% endif %}</p>
+<p>{{ correction.reason }}</p>
+<p class="muted">Requested by {{ correction.requested_by.email|default:correction.requested_by.phone }} · {{ correction.requested_at|date:"j M Y, H:i" }}
+{% if correction.reviewed_at %}<br>Reviewed by {{ correction.reviewed_by.email|default:correction.reviewed_by.phone }} · {{ correction.reviewed_at|date:"j M Y, H:i" }}{% endif %}</p>
+{% if exam_admin and correction.decision == 'pending' and correction.requested_by_id != user.pk %}
+<form class="actions" method="post" action="{% url 'review_grade_correction' school.slug assessment.pk correction.pk %}">
+{% csrf_token %}
+<button name="decision" value="approved">Approve correction</button>
+<button class="secondary" name="decision" value="rejected">Reject correction</button>
+</form>
+{% endif %}
+</article>
+{% endfor %}
+</section>
+{% endif %}
+{% endblock %}

@@ -1,4 +1,5 @@
 import uuid
+from decimal import Decimal
 
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser
@@ -310,3 +311,103 @@ class Announcement(models.Model):
             ),
         ]
         indexes = [models.Index(fields=["school", "publish_at"])]
+
+
+class GradingScale(models.Model):
+    school = models.ForeignKey(School, on_delete=models.PROTECT, related_name="grading_scales")
+    name = models.CharField(max_length=60)
+    bands = models.JSONField()
+
+    class Meta:
+        ordering = ["name"]
+        constraints = [models.UniqueConstraint(fields=["school", "name"], name="unique_school_grading_scale")]
+
+    def __str__(self):
+        return self.name
+
+    def grade_for(self, points, maximum):
+        return next(
+            band["grade"] for band in self.bands
+            if points * 100 >= maximum * Decimal(band["minimum"])
+        )
+
+
+class Assessment(models.Model):
+    term = models.ForeignKey(Term, on_delete=models.PROTECT)
+    section = models.ForeignKey(Section, on_delete=models.PROTECT)
+    subject = models.ForeignKey(Subject, on_delete=models.PROTECT)
+    teacher = models.ForeignKey(Membership, on_delete=models.PROTECT)
+    scale = models.ForeignKey(GradingScale, on_delete=models.PROTECT)
+    title = models.CharField(max_length=120)
+    held_on = models.DateField()
+    max_marks = models.DecimalField(max_digits=7, decimal_places=2)
+    draft_version = models.PositiveIntegerField(default=0, editable=False)
+    published_at = models.DateTimeField(null=True, editable=False)
+    published_by = models.ForeignKey(
+        User, on_delete=models.PROTECT, null=True, editable=False, related_name="published_assessments",
+    )
+
+    class Meta:
+        ordering = ["-held_on", "-pk"]
+        constraints = [
+            models.CheckConstraint(condition=models.Q(max_marks__gt=0), name="positive_assessment_maximum"),
+            models.UniqueConstraint(
+                fields=["term", "section", "subject", "title", "held_on"], name="unique_assessment",
+            ),
+        ]
+
+
+class AssessmentMark(models.Model):
+    class Status(models.TextChoices):
+        SCORED = "scored", "Scored"
+        ABSENT = "absent", "Absent"
+        EXEMPT = "exempt", "Exempt"
+
+    assessment = models.ForeignKey(Assessment, on_delete=models.PROTECT, related_name="marks")
+    enrollment = models.ForeignKey(Enrollment, on_delete=models.PROTECT, related_name="marks")
+    status = models.CharField(max_length=8, choices=Status.choices)
+    points = models.DecimalField(max_digits=7, decimal_places=2, null=True, blank=True)
+    version = models.PositiveIntegerField(default=1, editable=False)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["assessment", "enrollment"], name="unique_assessment_enrollment_mark"),
+            models.CheckConstraint(
+                condition=models.Q(status="scored", points__isnull=False, points__gte=0)
+                | models.Q(status__in=["absent", "exempt"], points__isnull=True),
+                name="valid_assessment_mark",
+            ),
+        ]
+
+    @property
+    def grade(self):
+        return self.assessment.scale.grade_for(self.points, self.assessment.max_marks) if self.points is not None else ""
+
+
+class GradeCorrection(models.Model):
+    class Decision(models.TextChoices):
+        PENDING = "pending", "Pending"
+        APPROVED = "approved", "Approved"
+        REJECTED = "rejected", "Rejected"
+
+    mark = models.ForeignKey(AssessmentMark, on_delete=models.PROTECT, related_name="corrections")
+    previous_status = models.CharField(max_length=8, choices=AssessmentMark.Status.choices)
+    previous_points = models.DecimalField(max_digits=7, decimal_places=2, null=True)
+    new_status = models.CharField(max_length=8, choices=AssessmentMark.Status.choices)
+    new_points = models.DecimalField(max_digits=7, decimal_places=2, null=True)
+    reason = models.CharField(max_length=240)
+    requested_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="requested_grade_corrections")
+    requested_at = models.DateTimeField(auto_now_add=True)
+    decision = models.CharField(max_length=8, choices=Decision.choices, default=Decision.PENDING)
+    reviewed_by = models.ForeignKey(
+        User, on_delete=models.PROTECT, null=True, related_name="reviewed_grade_corrections",
+    )
+    reviewed_at = models.DateTimeField(null=True)
+
+    class Meta:
+        ordering = ["-requested_at", "-pk"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["mark"], condition=models.Q(decision="pending"), name="one_pending_grade_correction",
+            ),
+        ]

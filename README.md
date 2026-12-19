@@ -72,3 +72,12 @@ Run `python manage.py migrate`, provision a synthetic school, then serve `sms.ws
 - In **Homework**, drafts may contain one PDF of up to 2 MB. The download uses the same school, role and enrollment checks as the assignment page.
 - In **Announcements**, administrators and office staff can target the school, a role or a section. Assigned teachers can post to their sections. Scheduled notices appear in the portal at the selected school-local time.
 - In a section's **Attendance** register, select a date and use **Download CSV** to export that day's roster and statuses. Staff permissions are the same as for the register.
+
+## Exams and report cards
+
+1. A school administrator opens **Exams**, adds a grading scale, and creates an assessment for a term, section, and subject. Assign a teacher from that section. The scale uses minimum percentages and includes a grade starting at 0.
+2. The assigned teacher opens the assessment on or after its date. Record a score, absence, or exemption for each student enrolled on that date. Review the marks before publishing.
+3. **Report cards** shows published results grouped by student and term, including results from different sections after a transfer. Students can open only their own report cards and can print them from the browser.
+4. To correct a published result, open the mark, add the requested result and reason, and submit it. A different school administrator reviews and approves or rejects the request. The previous result stays visible to the student until approval. Staff can see the before and after values, requester, reviewer, timestamps, and reason in **Correction history**.
+
+An administrator can edit a draft assessment before marks are entered and reassign its teacher after marks exist. Grade scales are preserved for historical results. Create a new scale to change thresholds for future assessments.
