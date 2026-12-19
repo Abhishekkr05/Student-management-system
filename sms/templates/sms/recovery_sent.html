@@ -1,0 +1,9 @@
+{% extends "sms/base.html" %}
+{% block title %}Check your messages{% endblock %}
+{% block content %}
+<section class="card narrow">
+<h1>Check your messages</h1>
+<p>If the contact matches an eligible account and delivery is available, you’ll receive a reset link that expires in 15 minutes.</p>
+<p><a href="{% url 'login' %}">Back to sign in</a></p>
+</section>
+{% endblock %}
