@@ -107,3 +107,29 @@ class HomeworkTests(TestCase):
         self.assertIsNone(assignment.published_on)
         self.assertEqual(assignment.version, 2)
         self.assertEqual(self.client.post(publish, {"version": 2}).status_code, 302)
+
+    def test_office_staff_only_read_published_homework_in_their_branch(self):
+        office = self.member("office", Membership.Role.OFFICE)
+        Membership.objects.create(
+            user=office.user, school=self.other_school, role=Membership.Role.OFFICE,
+            activated_at=timezone.now(),
+        )
+        assignment = Homework.objects.create(
+            section=self.section, author=self.teacher.user, title="Branch homework",
+            instructions="Show your work.", due_on=self.today,
+        )
+        detail = self.url("homework_detail", assignment.pk)
+        self.client.force_login(office.user)
+        self.assertNotContains(self.client.get(self.url("homework")), assignment.title)
+        self.assertEqual(self.client.get(detail).status_code, 404)
+
+        assignment.published_on = self.today
+        assignment.save(update_fields=["published_on"])
+        self.assertContains(self.client.get(detail), assignment.title)
+        self.assertEqual(self.client.get(reverse("homework_detail", args=["south", assignment.pk])).status_code, 404)
+        self.assertEqual(self.client.get(self.url("homework_edit", assignment.pk)).status_code, 404)
+        self.assertEqual(self.client.post(self.url("homework_publish", assignment.pk), {"version": 1}).status_code, 404)
+
+        office.is_active = False
+        office.save(update_fields=["is_active"])
+        self.assertEqual(self.client.get(detail).status_code, 404)
