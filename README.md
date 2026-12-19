@@ -64,3 +64,11 @@ Use synthetic data and a private HTTPS ingress. Install `requirements-staging.tx
 | SMS | `SMS_TWILIO_ACCOUNT_SID`, `SMS_TWILIO_AUTH_TOKEN` and `SMS_TWILIO_SENDER`. Verify delivery and sender eligibility in the intended market before enabling live recovery. |
 
 Run `python manage.py migrate`, provision a synthetic school, then serve `sms.wsgi:application` with Gunicorn. Bind only to the interface needed by the private ingress. Share activation links privately and avoid reporting reset or activation URLs in access logs.
+
+## Terms, timetables and classroom tools
+
+- In **Academic setup**, office staff can add terms within an academic year and add subjects to the school's catalog. Use **Transfer or withdraw** to end a roster entry without deleting its attendance history. Choose a destination section to start a new enrollment on the effective date.
+- In **Timetable**, open a term, add recurring periods, resolve conflicts, and publish the schedule. Teachers see their own periods. Students see their enrolled section's timetable for the selected date. Published timetables are read-only in this increment.
+- In **Homework**, drafts may contain one PDF of up to 2 MB. The download uses the same school, role and enrollment checks as the assignment page.
+- In **Announcements**, administrators and office staff can target the school, a role or a section. Assigned teachers can post to their sections. Scheduled notices appear in the portal at the selected school-local time.
+- In a section's **Attendance** register, select a date and use **Download CSV** to export that day's roster and statuses. Staff permissions are the same as for the register.

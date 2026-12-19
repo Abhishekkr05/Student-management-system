@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -133,3 +134,29 @@ class HomeworkTests(TestCase):
         office.is_active = False
         office.save(update_fields=["is_active"])
         self.assertEqual(self.client.get(detail).status_code, 404)
+
+    def test_pdf_download_inherits_draft_and_published_permissions(self):
+        self.client.force_login(self.teacher.user)
+        create = self.url("homework_create")
+        response = self.client.post(create, self.payload(
+            attachment=SimpleUploadedFile("notes.pdf", b"not a PDF"),
+        ))
+        self.assertContains(response, "Choose a PDF file.")
+        pdf = b"%PDF-1.7\nSynthetic assignment"
+        self.assertEqual(self.client.post(create, self.payload(
+            attachment=SimpleUploadedFile("notes.pdf", pdf),
+        )).status_code, 302)
+        assignment = Homework.objects.get()
+        download = self.url("homework_download", assignment.pk)
+        self.assertEqual(self.client.get(download).content, pdf)
+        self.client.force_login(self.student.user)
+        self.assertEqual(self.client.get(download).status_code, 404)
+        self.client.force_login(self.teacher.user)
+        self.client.post(self.url("homework_publish", assignment.pk), {"version": 1})
+        self.client.force_login(self.student.user)
+        response = self.client.get(download)
+        self.assertEqual(response.content, pdf)
+        self.assertTrue(response.headers["Content-Disposition"].startswith("attachment;"))
+        self.assertIn("no-store", response.headers["Cache-Control"])
+        self.client.force_login(self.other_student.user)
+        self.assertEqual(self.client.get(download).status_code, 404)

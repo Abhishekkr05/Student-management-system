@@ -2,7 +2,7 @@
 {% block school_content %}
 <a href="{% url 'homework' school.slug %}">Back to homework</a>
 <h1>{% if assignment %}Edit homework draft{% else %}Create homework{% endif %}</h1>
-<form class="card" method="post">
+<form class="card" method="post" enctype="multipart/form-data">
 {% csrf_token %}
 {{ form.as_p }}
 <button>Save draft</button>

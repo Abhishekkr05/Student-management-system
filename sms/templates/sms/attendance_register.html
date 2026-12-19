@@ -9,6 +9,7 @@
 {% if day %}
 <section class="card scroll">
 <h2>Register for {{ day|date:"j M Y" }}</h2>
+<p><a href="{% url 'attendance_export' school.slug section.pk %}?day={{ day|date:'Y-m-d' }}">Download CSV</a></p>
 <table>
 <thead><tr><th scope="col">Student</th><th scope="col">Status</th>{% if can_mark %}<th scope="col">Action</th>{% endif %}</tr></thead>
 <tbody>

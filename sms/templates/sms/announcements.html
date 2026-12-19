@@ -1,0 +1,18 @@
+{% extends "sms/school_shell.html" %}
+{% load tz %}
+{% block school_content %}
+<div class="page-heading">
+<h1>Announcements</h1>
+{% if can_create %}<a class="button" href="{% url 'announcement_create' school.slug %}">Create announcement</a>{% endif %}
+</div>
+{% timezone school_timezone %}
+{% for notice in notices %}
+<article class="card">
+<h2>{{ notice.title }}</h2>
+<p class="muted">{% if notice.publish_at > now %}Scheduled for {% endif %}{{ notice.publish_at|date:"j M Y, H:i" }} · {% if notice.section %}{{ notice.section }}{% elif notice.audience_role %}{{ notice.get_audience_role_display }}{% else %}Whole school{% endif %}</p>
+{{ notice.body|linebreaks }}
+</article>
+{% empty %}<p>No announcements are available.</p>{% endfor %}
+{% endtimezone %}
+{% include "sms/pagination.html" with page=notices %}
+{% endblock %}
